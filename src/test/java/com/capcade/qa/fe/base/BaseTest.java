@@ -1,5 +1,6 @@
 package com.capcade.qa.fe.base;
 
+import com.capcade.qa.common.TestLifecycle;
 import com.capcade.qa.fe.driver.DriverFactory;
 import com.capcade.qa.fe.utils.FailureScreenshot;
 import java.time.Duration;
@@ -8,7 +9,7 @@ import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 
-public abstract class BaseTest {
+public abstract class BaseTest extends TestLifecycle {
     @BeforeMethod(alwaysRun = true)
     public final void startBrowser() {
         String browser = System.getProperty("browser", "chrome");

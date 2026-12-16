@@ -22,6 +22,77 @@ Maven Surefire traži klase čije se ime završava na `Test` u paketima
 `fe.tests` i `be.tests` i njihovim potpaketima. Izveštaji su u
 `target/surefire-reports/`.
 
+## Paralelno izvršavanje i cleanup
+
+TestNG automatski učitava `ParallelSuite` preko fajla
+`src/test/resources/META-INF/services/org.testng.ITestNGListener`.
+Podrazumevano dve niti izvršavaju test metode iz oba sloja u istom skupu niti.
+TestNG raspoređuje slobodne niti, pa obe mogu istovremeno pokrenuti i UI testove.
+Pri izboru broja niti računaj na toliko istovremenih browser sesija.
+
+| PowerShell komanda | Izvršavanje |
+| --- | --- |
+| `mvn test "-Dheadless=true"` | FE i BE paralelno sa dve niti |
+| `mvn test "-Dtest.threads=4" "-Dheadless=true"` | Do četiri niti za oba sloja zajedno |
+| `mvn test -Pbe "-Dtest.threads=4"` | Samo API testovi sa četiri niti |
+| `mvn test "-Dtest.threads=1"` | Serijski režim |
+
+API testovi nasleđuju `be.base.BaseApiTest` i imaju pristup metodi `apiConfig()`.
+UI testovi nasleđuju `fe.base.BaseTest`. Zajednička klasa `TestLifecycle`
+pre svakog poziva metode kreira nov `TestContext`. Koristi `context().id()`
+za jedinstvene test podatke. Klijente, tokene i Page Object instance čuvaj u lokalnim
+promenljivama jer TestNG može paralelno izvršavati metode iste instance klase.
+
+Čim test dobije identifikator kreiranog resursa, registruj operaciju brisanja.
+Na primer, ako autentifikovani klijent ima metodu `deleteUser`, u oba sloja možeš koristiti
+
+```java
+onCleanup(() -> client.deleteUser(userId).then().spec(ApiSpecs.status(204)));
+```
+
+`@AfterMethod(alwaysRun = true)` izvršava registrovane akcije od poslednje do prve
+i kada test padne. U UI sloju browser se zatvara pre ovih akcija, pa za brisanje
+koristi API klijent. Ako jedna akcija prijavi grešku, preostale se i dalje izvršavaju,
+a Maven prijavljuje neuspeh. Na kraju se referenca na kontekst uklanja iz niti.
+
+## REST Assured klijenti u API i UI testovima
+
+Klijenti u paketu `be.clients` nasleđuju `be.base.BaseApi`. Testovi kreiraju
+klijente kao lokalne promenljive. UI test i dalje nasleđuje `BaseTest`, a
+API klijent radi nezavisno od Selenium sesije i TestNG anotacija.
+
+`ApiConfig.fromSystemProperties()` čita `api.baseUrl` (podrazumevano
+`https://demoqa.com`) i `api.timeoutMillis` (15000 ms za povezivanje i čitanje).
+Za lokalni server možeš proslediti i `new ApiConfig(uri, 5000)`.
+
+Klijent za javne rute poziva `super()` ili `super(config)`, a za zaštićene
+`super(config, token)`. Prosledi samo vrednost tokena bez prefiksa `Bearer`.
+Svaki poziv dobija novu specifikaciju zahteva. Klijenti mogu da koriste
+`get`, `post`, `put`, `delete`, `deleteWithBody` ili `request()` za dodatna
+zaglavlja i query parametre. Jackson pretvara Java modele u JSON i obrnuto.
+
+Ovako bi izgledao klijent koji oba sloja mogu da koriste za čitanje korisnika.
+
+```java
+public final class AccountClient extends BaseApi {
+    public AccountClient(ApiConfig config, String token) {
+        super(config, token);
+    }
+
+    public Response getUser(String id) {
+        return get("/Account/v1/User/{id}", id);
+    }
+}
+```
+
+Klijent vraća REST Assured `Response`. U testu proveri status i tip sadržaja
+pomoću `client.getUser(id).then().spec(ApiSpecs.json(200))`. Za odgovor bez tela
+koristi `ApiSpecs.status(204)`. Provere konkretnih polja pripadaju scenariju.
+
+Za pripremu UI testa kreiraj podatke kroz API, proveri odgovor pre otvaranja
+stranice i registruj brisanje podataka pomoću `onCleanup`. Koristi isti server za oba
+sloja. Bearer token API klijenta ne prijavljuje korisnika u browseru.
+
 ## Životni ciklus UI testa
 
 UI testovi u paketu `fe.tests` nasleđuju `fe.base.BaseTest`. API testovi se
@@ -32,7 +103,7 @@ pokreću nezavisno i ne nasleđuju ovu klasu.
 2. U testu koristi `driver()` za pristup sesiji tekuće niti. Čuvaj Page Object
    instance lokalno u metodi kako ih paralelni pozivi ne bi delili.
 3. Ako test padne, `@AfterMethod(alwaysRun = true)` pokušava da sačuva PNG u
-   `target/screenshots/`. Svakai screenshot ima jedinstveno ime. Komanda `mvn clean`
+   `target/screenshots/`. Svaki screenshot ima jedinstveno ime. Komanda `mvn clean`
    briše screenshot zajedno sa ostalim rezultatima.
 4. U `finally` bloku `BaseTest` poziva `DriverFactory.quit()`. Fabrika uklanja
    referencu iz `ThreadLocal` čak i ako zatvaranje prijavi grešku. Test ne treba
@@ -43,7 +114,7 @@ Podrazumevano se otvara Chrome sa vidljivim prozorom. Podržane vrednosti za
 drajver. Primer za PowerShell nakon dodavanja UI testova je
 `mvn test -Pfe "-Dbrowser=firefox" "-Dheadless=true"`.
 
-Svaka nit može imati jednu aktivnu sesiju. Paralelno izvršavanje nije globalno uključeno.
+Svaka nit može imati jednu aktivnu WebDriver sesiju.
 
 ## BasePage i eksplicitna čekanja
 
@@ -112,11 +183,12 @@ Paketi se nalaze u `src/test/java/com/capcade/qa/`.
 
 | Paket                     | Namena                                                              |
 | ------------------------- | ------------------------------------------------------------------- |
-| `config`                  | Zajednička podešavanja za FE i BE                                   |
+| `config`                  | API podešavanja i paralelno izvršavanje TestNG metoda                |
+| `common`                  | Životni ciklus testa, kontekst i čišćenje kreiranih resursa          |
 | `fe.base`                 | TestNG životni ciklus, Selenium metode i eksplicitna čekanja        |
 | `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija     |
 | `fe.pages`, `fe.utils`    | Page Object klase i pomoćne metode za UI, uključujući snimke ekrana |
-| `be.specs`                | Zajednička REST Assured specifikacija zahteva                       |
+| `be.base`, `be.specs`     | HTTP metode i REST Assured specifikacije zahteva i odgovora         |
 | `be.clients`, `be.models` | Predviđeni za API klijente i modele podataka                        |
 | `fe.tests`, `be.tests`    | TestNG testovi po slojevima                                         |
 
@@ -124,7 +196,7 @@ Primer fajla za upload nalazi se u `src/test/resources/files/upload.txt`.
 
 ## Trenutni obim
 
-Postavljeni su Maven profili, zavisnosti, Spotless, Checkstyle i upravljanje WebDriver sesijama.
+Postavljeni su Maven profili, provere kvaliteta, WebDriver sesije i osnova za REST Assured klijente.
 
 Sledeći koraci su konkretne Page Object klase, API klijenti i funkcionalni scenariji za Web Tables,
 Upload & Download i Book Store.
