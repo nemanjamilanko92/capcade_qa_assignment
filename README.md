@@ -22,6 +22,23 @@ Maven Surefire traži klase čije se ime završava na `Test` u paketima
 `fe.tests` i `be.tests` i njihovim potpaketima. Izveštaji su u
 `target/surefire-reports/`.
 
+## Centralna konfiguracija
+
+Podrazumevane vrednosti za FE, BE i TestNG nalaze se u
+[framework.properties](src/test/resources/framework.properties).
+Za trajnu izmenu promeni vrednost u tom fajlu. Za jedno pokretanje prosledi
+isto ime preko `-D`. Argument komandne linije ima prednost nad fajlom.
+
+```powershell
+mvn test "-Dapi.baseUrl=http://localhost:8080" "-Dtest.threads=1" "-Dheadless=true"
+```
+
+`FrameworkConfig` učitava fajl sa classpath-a jednom po JVM-u i proverava
+vrednosti pri čitanju. Broj niti, dimenzije prozora i timeout vrednosti moraju
+biti pozitivni celi brojevi. Za `headless` i `bidi` koristi `true` ili `false`.
+API timeout je u milisekundama, a UI timeouti u sekundama.
+Podrazumevane vrednosti ne sadrže tokene ni lozinke.
+
 ## Paralelno izvršavanje i cleanup
 
 TestNG automatski učitava `ParallelSuite` preko fajla
@@ -61,8 +78,8 @@ Klijenti u paketu `be.clients` nasleđuju `be.base.BaseApi`. Testovi kreiraju
 klijente kao lokalne promenljive. UI test i dalje nasleđuje `BaseTest`, a
 API klijent radi nezavisno od Selenium sesije i TestNG anotacija.
 
-`ApiConfig.fromSystemProperties()` čita `api.baseUrl` (podrazumevano
-`https://demoqa.com`) i `api.timeoutMillis` (15000 ms za povezivanje i čitanje).
+`ApiConfig.fromSystemProperties()` koristi `FrameworkConfig` za `api.baseUrl`
+i `api.timeoutMillis` (povezivanje i čitanje).
 Za lokalni server možeš proslediti i `new ApiConfig(uri, 5000)`.
 
 Klijent za javne rute poziva `super()` ili `super(config)`, a za zaštićene
@@ -103,8 +120,8 @@ pokreću nezavisno i ne nasleđuju ovu klasu.
 2. U testu koristi `driver()` za pristup sesiji tekuće niti. Čuvaj Page Object
    instance lokalno u metodi kako ih paralelni pozivi ne bi delili.
 3. Ako test padne, `@AfterMethod(alwaysRun = true)` pokušava da sačuva PNG u
-   `target/screenshots/`. Svaki screenshot ima jedinstveno ime. Komanda `mvn clean`
-   briše screenshot zajedno sa ostalim rezultatima.
+   direktorijumu `ui.screenshotDir`. Svaki screenshot ima jedinstveno ime.
+   Komanda `mvn clean` briše snimke u podrazumevanom direktorijumu unutar `target/`.
 4. U `finally` bloku `BaseTest` poziva `DriverFactory.quit()`. Fabrika uklanja
    referencu iz `ThreadLocal` čak i ako zatvaranje prijavi grešku. Test ne treba
    sam da zatvara sesiju.
@@ -183,7 +200,7 @@ Paketi se nalaze u `src/test/java/com/capcade/qa/`.
 
 | Paket                     | Namena                                                              |
 | ------------------------- | ------------------------------------------------------------------- |
-| `config`                  | API podešavanja i paralelno izvršavanje TestNG metoda                |
+| `config`                  | Centralna podešavanja za FE, BE i paralelno izvršavanje TestNG metoda |
 | `common`                  | Životni ciklus testa, kontekst i čišćenje kreiranih resursa          |
 | `fe.base`                 | TestNG životni ciklus, Selenium metode i eksplicitna čekanja        |
 | `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija     |

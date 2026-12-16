@@ -1,5 +1,6 @@
 package com.capcade.qa.fe.base;
 
+import com.capcade.qa.config.FrameworkConfig;
 import com.capcade.qa.fe.utils.NetworkUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,11 +22,7 @@ public abstract class BasePage {
 
     protected BasePage(WebDriver driver) {
         this.driver = Objects.requireNonNull(driver, "driver");
-        long seconds = Long.parseLong(System.getProperty("ui.waitSeconds", "10"));
-        if (seconds <= 0) {
-            throw new IllegalArgumentException("ui.waitSeconds must be positive");
-        }
-        timeout = Duration.ofSeconds(seconds);
+        timeout = FrameworkConfig.explicitWait();
         wait = new WebDriverWait(driver, timeout);
     }
 

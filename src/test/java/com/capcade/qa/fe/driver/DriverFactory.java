@@ -1,5 +1,6 @@
 package com.capcade.qa.fe.driver;
 
+import com.capcade.qa.config.FrameworkConfig;
 import java.util.Locale;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -15,7 +16,7 @@ public final class DriverFactory {
     private DriverFactory() {}
 
     public static void start(String browser, boolean headless) {
-        start(browser, headless, false);
+        start(browser, headless, FrameworkConfig.bidi());
     }
 
     public static void start(String browser, boolean headless, boolean bidi) {
@@ -23,6 +24,8 @@ public final class DriverFactory {
             throw new IllegalStateException("This thread already has an active WebDriver session");
         }
 
+        int width = FrameworkConfig.windowWidth();
+        int height = FrameworkConfig.windowHeight();
         WebDriver driver =
                 switch (browser.trim().toLowerCase(Locale.ROOT)) {
                     case "chrome" -> {
@@ -30,7 +33,7 @@ public final class DriverFactory {
                         if (bidi) {
                             options.enableBiDi();
                         }
-                        options.addArguments("--window-size=1440,1000");
+                        options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
                         }
@@ -41,7 +44,7 @@ public final class DriverFactory {
                         if (bidi) {
                             options.enableBiDi();
                         }
-                        options.addArguments("--window-size=1440,1000");
+                        options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
                         }
@@ -52,7 +55,7 @@ public final class DriverFactory {
                         if (bidi) {
                             options.enableBiDi();
                         }
-                        options.addArguments("--width=1440", "--height=1000");
+                        options.addArguments("--width=" + width, "--height=" + height);
                         if (headless) {
                             options.addArguments("-headless");
                         }

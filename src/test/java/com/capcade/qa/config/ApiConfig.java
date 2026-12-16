@@ -19,8 +19,6 @@ public record ApiConfig(URI baseUri, int timeoutMillis) {
     }
 
     public static ApiConfig fromSystemProperties() {
-        return new ApiConfig(
-                URI.create(System.getProperty("api.baseUrl", "https://demoqa.com")),
-                Integer.parseInt(System.getProperty("api.timeoutMillis", "15000")));
+        return new ApiConfig(FrameworkConfig.apiBaseUri(), FrameworkConfig.apiTimeoutMillis());
     }
 }
