@@ -12,9 +12,9 @@ Za proveru kvaliteta koda i kompajliranje pokreni `mvn clean test-compile` iz ko
 Projekat trenutno nema testove. Zbog podešavanja `failIfNoTests=true`, sledeće
 komande prijavljuju grešku ako u izabranom skupu nema testova.
 
-| Komanda | Testovi |
-| --- | --- |
-| `mvn test` | FE i BE |
+| Komanda         | Testovi |
+| --------------- | ------- |
+| `mvn test`      | FE i BE |
 | `mvn test -Pfe` | Samo FE |
 | `mvn test -Pbe` | Samo BE |
 
@@ -22,27 +22,39 @@ Maven Surefire traži klase čije se ime završava na `Test` u paketima
 `fe.tests` i `be.tests` i njihovim potpaketima. Izveštaji su u
 `target/surefire-reports/`.
 
-## WebDriver i paralelno izvršavanje
+## Životni ciklus UI testa
 
-`DriverFactory.start(browser, headless)` pokreće Chrome, Edge ili Firefox.
-Prvi argument je `"chrome"`, `"edge"` ili `"firefox"`, a drugi je `true` za rad bez prozora.
-Selenium Manager po potrebi preuzima drajver.
+UI testovi u paketu `fe.tests` nasleđuju `fe.base.BaseTest`. API testovi se
+pokreću nezavisno i ne nasleđuju ovu klasu.
 
-`DriverFactory.getDriver()` vraća sesiju tekuće niti. Svaka nit može imati najviše
-jednu aktivnu sesiju. TestNG još ne pokreće i ne zatvara sesije automatski.
-Posle uspešnog pokretanja pozovi `DriverFactory.quit()` u `finally` bloku
-na istoj niti. Metoda uklanja referencu iz `ThreadLocal` čak i ako zatvaranje prijavi grešku.
+1. Pre svakog poziva test metode `@BeforeMethod` otvara novu sesiju. Implicitno
+   čekanje je isključeno. Učitavanje stranice ima limit od 60 sekundi, a skripte 30 sekundi.
+2. U testu koristi `driver()` za pristup sesiji tekuće niti. Čuvaj Page Object
+   instance lokalno u metodi kako ih paralelni pozivi ne bi delili.
+3. Ako test padne, `@AfterMethod(alwaysRun = true)` pokušava da sačuva PNG u
+   `target/screenshots/`. Svakai screenshot ima jedinstveno ime. Komanda `mvn clean`
+   briše screenshot zajedno sa ostalim rezultatima.
+4. U `finally` bloku `BaseTest` poziva `DriverFactory.quit()`. Fabrika uklanja
+   referencu iz `ThreadLocal` čak i ako zatvaranje prijavi grešku. Test ne treba
+   sam da zatvara sesiju.
+
+Podrazumevano se otvara Chrome sa vidljivim prozorom. Podržane vrednosti za
+`browser` su `chrome`, `edge` i `firefox`. Selenium Manager po potrebi preuzima
+drajver. Primer za PowerShell nakon dodavanja UI testova je
+`mvn test -Pfe "-Dbrowser=firefox" "-Dheadless=true"`.
+
+Svaka nit može imati jednu aktivnu sesiju. Paralelno izvršavanje nije globalno uključeno.
 
 ## Provera kvaliteta koda
 
 Maven u fazi `validate` proverava Java kod oba sloja, čak i kada je izabran
 samo jedan test profil. Ako neka provera ne prođe, Maven se zaustavlja pre testova.
 
-| Komanda | Namena |
-| --- | --- |
-| `mvn validate` | Pokreće obe provere bez testova |
-| `mvn spotless:check` | Proverava formatiranje bez izmene fajlova |
-| `mvn spotless:apply` | Formatira Java fajlove pomoću Google Java Format u AOSP stilu (četiri razmaka, LF) |
+| Komanda                | Namena                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `mvn validate`         | Pokreće obe provere bez testova                                                                                     |
+| `mvn spotless:check`   | Proverava formatiranje bez izmene fajlova                                                                           |
+| `mvn spotless:apply`   | Formatira Java fajlove pomoću Google Java Format u AOSP stilu (četiri razmaka, LF)                                  |
 | `mvn checkstyle:check` | Proverava imenovanje, importe, vitičaste zagrade i ostala pravila iz [config/checkstyle.xml](config/checkstyle.xml) |
 
 Posle automatskog formatiranja pokreni `mvn validate`. Preostale Checkstyle
@@ -52,14 +64,15 @@ greške ispravi ručno prema nazivu pravila i broju linije u Maven izlazu.
 
 Paketi se nalaze u `src/test/java/com/capcade/qa/`.
 
-| Paket | Namena |
-| --- | --- |
-| `config` | Zajednička podešavanja za FE i BE |
-| `fe.driver` | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija |
-| `fe.pages`, `fe.utils` | Predviđeni za Page Object klase i Selenium pomoćne metode |
-| `be.specs` | Zajednička REST Assured specifikacija zahteva |
-| `be.clients`, `be.models` | Predviđeni za API klijente i modele podataka |
-| `fe.tests`, `be.tests` | TestNG testovi po slojevima |
+| Paket                     | Namena                                                              |
+| ------------------------- | ------------------------------------------------------------------- |
+| `config`                  | Zajednička podešavanja za FE i BE                                   |
+| `fe.base`                 | TestNG metode za pripremu i zatvaranje UI sesije                    |
+| `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija     |
+| `fe.pages`, `fe.utils`    | Page Object klase i pomoćne metode za UI, uključujući snimke ekrana |
+| `be.specs`                | Zajednička REST Assured specifikacija zahteva                       |
+| `be.clients`, `be.models` | Predviđeni za API klijente i modele podataka                        |
+| `fe.tests`, `be.tests`    | TestNG testovi po slojevima                                         |
 
 Primer fajla za upload nalazi se u `src/test/resources/files/upload.txt`.
 
