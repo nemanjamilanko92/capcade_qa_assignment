@@ -77,6 +77,15 @@
                 <groupId>io.qameta.allure</groupId>
                 <artifactId>allure-maven</artifactId>
                 <version>2.15.2</version>
+                <executions>
+                    <execution>
+                        <id>prepare-allure-cli</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>install</goal>
+                        </goals>
+                    </execution>
+                </executions>
                 <configuration>
                     <reportVersion>${allure.report.version}</reportVersion>
                     <allureDownloadUrl>https://repo.maven.apache.org/maven2/io/qameta/allure/allure-commandline/${allure.report.version}/allure-commandline-${allure.report.version}.zip</allureDownloadUrl>
@@ -148,6 +157,9 @@
                         <include>**/${test.layer}/tests/**/*Test.java</include>
                     </includes>
                     <failIfNoTests>true</failIfNoTests>
+                    <systemPropertyVariables>
+                        <allure.cli.home>${project.basedir}/.allure/allure-${allure.report.version}</allure.cli.home>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>

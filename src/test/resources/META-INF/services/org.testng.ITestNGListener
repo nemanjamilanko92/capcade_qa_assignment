@@ -1,1 +1,3 @@
 com.capcade.qa.config.ParallelSuite
+com.capcade.qa.common.AllureReportListener
+com.capcade.qa.fe.utils.FailureScreenshot

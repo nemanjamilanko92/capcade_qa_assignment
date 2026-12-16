@@ -9,9 +9,6 @@ Projekat je proveren uz JDK 25 i Maven 3.10.3. Kompajler cilja Java 17.
 Za prvo pokretanje potreban je pristup Maven Central repozitorijumu.
 Za proveru kvaliteta koda i kompajliranje pokreni `mvn clean test-compile` iz korena projekta.
 
-Funkcionalni testovi još nisu dodati. Zbog podešavanja `failIfNoTests=true`, sledeće
-komande prijavljuju grešku ako u izabranom skupu nema testova.
-
 | Komanda         | Testovi |
 | --------------- | ------- |
 | `mvn test`      | FE i BE |
@@ -30,24 +27,34 @@ kontroliše logove paketa `com.capcade.qa`. Podrazumevani nivo je `INFO`.
 Za detaljniji izlaz dodaj `"-Dlog.level=DEBUG"`. Rotacija fajlova je podešena
 u [log4j2-test.xml](src/test/resources/log4j2-test.xml) na 10 MB i do pet arhiva.
 
-TestNG automatski upisuje rezultate u `target/allure-results/`. Za svež izveštaj
-pokreni testove sa `clean`, a zatim generiši HTML zasebnom komandom čak i ako
-neki test padne. Između ove dve komande izostavi `clean` kako bi rezultati ostali dostupni.
+Maven automatski generiše samostalni HTML izveštaj po završetku TestNG testova,
+čak i kada test padne. Za rezultate samo jednog pokretanja koristi `clean`.
 
 ```powershell
-mvn clean test "-Dheadless=true"
-mvn allure:report
+mvn clean test -Pfe
 ```
 
-HTML se nalazi u `target/site/allure-maven-plugin/`. Za lokalni pregled u browseru
-pokreni `mvn allure:serve` i zaustavi server sa `Ctrl+C`. Maven dodatak preuzima
-Allure CLI u `.allure/` pri prvom generisanju izveštaja.
+Pri lokalnom pokretanju sa vidljivim browserom izveštaj se automatski otvara
+u podrazumevanom browseru sistema. Za isključivanje dodaj `"-Dallure.autoOpen=false"`
+ili promeni `allure.autoOpen` u `framework.properties`. Kada je `headless=true`
+ili je postavljena promenljiva okruženja `CI`, izveštaj se samo generiše.
+Možeš ručno otvoriti [index.html](target/site/allure-maven-plugin/index.html).
+Putanja se ispisuje i u konzoli. Maven preuzima Allure CLI u `.allure/` pre prvog
+pokretanja. `AllureReportListener` generiše izveštaj kada sve TestNG niti završe.
+Ako test padne, Maven i dalje vraća nenulti izlazni kod. Kada se build zaustavi
+pre izvršavanja testova, na primer zbog Checkstyle greške, nema novog izveštaja.
 
-Kod neuspešnog UI testa snimak ekrana se nalazi u Allure koraku `stopBrowser`.
+Sirovi rezultati su u `target/allure-results/`. Bez `clean` direktorijum može sadržati
+i prethodna pokretanja. Log generisanja je u `target/site/allure-generate.log`.
+
+U Allure izveštaju otvori neuspešan UI test i izaberi prilog `Failure screenshot`
+u rezultatu testa. Uspešni testovi i API testovi ne dobijaju screenshot ekrana.
 REST Assured filter beleži metodu, putanju bez query parametara, HTTP status
 i trajanje kao korak u izveštaju i kao unos u logu. Filter izostavlja zaglavlja
 i tela zahteva i odgovora. Pre deljenja proveri da li snimci ekrana, parametri
 testa i poruke asercija sadrže poverljive podatke.
+
+### Logovanje i koraci
 
 Testovi koji nasleđuju `BaseTest` ili `BaseApiTest` mogu direktno koristiti
 `log.info("Preparing test data")`. Za opis koraka koristi
@@ -79,12 +86,12 @@ Podrazumevano dve niti izvršavaju test metode iz oba sloja u istom skupu niti.
 TestNG raspoređuje slobodne niti, pa obe mogu istovremeno pokrenuti i UI testove.
 Pri izboru broja niti računaj na toliko istovremenih browser sesija.
 
-| PowerShell komanda | Izvršavanje |
-| --- | --- |
-| `mvn test "-Dheadless=true"` | FE i BE paralelno sa dve niti |
+| PowerShell komanda                              | Izvršavanje                         |
+| ----------------------------------------------- | ----------------------------------- |
+| `mvn test "-Dheadless=true"`                    | FE i BE paralelno sa dve niti       |
 | `mvn test "-Dtest.threads=4" "-Dheadless=true"` | Do četiri niti za oba sloja zajedno |
-| `mvn test -Pbe "-Dtest.threads=4"` | Samo API testovi sa četiri niti |
-| `mvn test "-Dtest.threads=1"` | Serijski režim |
+| `mvn test -Pbe "-Dtest.threads=4"`              | Samo API testovi sa četiri niti     |
+| `mvn test "-Dtest.threads=1"`                   | Serijski režim                      |
 
 API testovi nasleđuju `be.base.BaseApiTest` i imaju pristup metodi `apiConfig()`.
 UI testovi nasleđuju `fe.base.BaseTest`. Zajednička klasa `TestLifecycle`
@@ -151,10 +158,11 @@ pokreću nezavisno i ne nasleđuju ovu klasu.
    čekanje je isključeno. Učitavanje stranice ima limit od 60 sekundi, a skripte 30 sekundi.
 2. U testu koristi `driver()` za pristup sesiji tekuće niti. Čuvaj Page Object
    instance lokalno u metodi kako ih paralelni pozivi ne bi delili.
-3. Ako test padne, `@AfterMethod(alwaysRun = true)` pokušava da sačuva PNG u
+3. Ako test padne, `FailureScreenshot` pre zatvaranja browsera prilaže PNG
+   direktno rezultatu testa u Allure izveštaju i čuva kopiju u
    direktorijumu `ui.screenshotDir`. Svaki screenshot ima jedinstveno ime.
    Komanda `mvn clean` briše snimke u podrazumevanom direktorijumu unutar `target/`.
-4. U `finally` bloku `BaseTest` poziva `DriverFactory.quit()`. Fabrika uklanja
+4. U `@AfterMethod(alwaysRun = true)` klasa `BaseTest` poziva `DriverFactory.quit()`. Fabrika uklanja
    referencu iz `ThreadLocal` čak i ako zatvaranje prijavi grešku. Test ne treba
    sam da zatvara sesiju.
 
@@ -174,15 +182,15 @@ Za elemente čuvaj `By` lokatore kako bi ih Selenium ponovo pronašao posle izme
 Podrazumevano čekanje je 10 sekundi. Možeš ga promeniti Maven argumentom
 `"-Dui.waitSeconds=15"`. Vrednost mora biti pozitivan ceo broj.
 
-| Metode | Ponašanje |
-| --- | --- |
-| `open`, `click`, `clear`, `type` | Otvaranje URL-a i interakcija sa elementima. `type` zamenjuje prethodni sadržaj polja. |
-| `waitForPresence`, `waitForVisible`, `waitForClickable`, `waitForInvisible` | Čekanje na određeno stanje elementa. Prisutan element može biti sakriven. |
-| `waitForText`, `waitUntil` | Čekanje na deo teksta ili prilagođeni Selenium uslov. Uslov može da se izvrši više puta, pa akcije kao što je klik drži van njega. |
-| `getText`, `getTexts` | Tekst vidljivog elementa ili lista trenutno vidljivih tekstova. Pre čitanja dinamičke tabele sačekaj da se osveži jer je i prazna lista validan rezultat. |
-| `getAttribute`, `getValue`, `getValidationMessage` | HTML atribut, trenutna vrednost polja i poruka ugrađene validacije browsera. Jezik poruke zavisi od browsera. |
-| `isDisplayed`, `isEnabled` | Prva metoda odmah proverava vidljivost, a druga čeka vidljiv element i proverava da li je omogućen. |
-| `uploadFile` | Proverava lokalnu putanju i šalje je direktno u polje za fajl, čak i kada je polje sakriveno. |
+| Metode                                                                      | Ponašanje                                                                                                                                                 |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`, `click`, `clear`, `type`                                            | Otvaranje URL-a i interakcija sa elementima. `type` zamenjuje prethodni sadržaj polja.                                                                    |
+| `waitForPresence`, `waitForVisible`, `waitForClickable`, `waitForInvisible` | Čekanje na određeno stanje elementa. Prisutan element može biti sakriven.                                                                                 |
+| `waitForText`, `waitUntil`                                                  | Čekanje na deo teksta ili prilagođeni Selenium uslov. Uslov može da se izvrši više puta, pa akcije kao što je klik drži van njega.                        |
+| `getText`, `getTexts`                                                       | Tekst vidljivog elementa ili lista trenutno vidljivih tekstova. Pre čitanja dinamičke tabele sačekaj da se osveži jer je i prazna lista validan rezultat. |
+| `getAttribute`, `getValue`, `getValidationMessage`                          | HTML atribut, trenutna vrednost polja i poruka ugrađene validacije browsera. Jezik poruke zavisi od browsera.                                             |
+| `isDisplayed`, `isEnabled`                                                  | Prva metoda odmah proverava vidljivost, a druga čeka vidljiv element i proverava da li je omogućen.                                                       |
+| `uploadFile`                                                                | Proverava lokalnu putanju i šalje je direktno u polje za fajl, čak i kada je polje sakriveno.                                                             |
 
 ## WebDriver BiDi i mrežni zahtevi
 
@@ -230,22 +238,27 @@ greške ispravi ručno prema nazivu pravila i broju linije u Maven izlazu.
 
 Paketi se nalaze u `src/test/java/com/capcade/qa/`.
 
-| Paket                     | Namena                                                              |
-| ------------------------- | ------------------------------------------------------------------- |
+| Paket                     | Namena                                                                |
+| ------------------------- | --------------------------------------------------------------------- |
 | `config`                  | Centralna podešavanja za FE, BE i paralelno izvršavanje TestNG metoda |
-| `common`                  | Životni ciklus testa, kontekst i čišćenje kreiranih resursa          |
-| `fe.base`                 | TestNG životni ciklus, Selenium metode i eksplicitna čekanja        |
-| `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija     |
-| `fe.pages`, `fe.utils`    | Page Object klase i pomoćne metode za UI, uključujući snimke ekrana |
-| `be.base`, `be.specs`     | HTTP metode i REST Assured specifikacije zahteva i odgovora         |
-| `be.clients`, `be.models` | Predviđeni za API klijente i modele podataka                        |
-| `fe.tests`, `be.tests`    | TestNG testovi po slojevima                                         |
+| `common`                  | Životni ciklus testa, kontekst i čišćenje kreiranih resursa           |
+| `fe.base`                 | TestNG životni ciklus, Selenium metode i eksplicitna čekanja          |
+| `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija       |
+| `fe.pages`, `fe.utils`    | Page Object klase i pomoćne metode za UI, uključujući snimke ekrana   |
+| `be.base`, `be.specs`     | HTTP metode i REST Assured specifikacije zahteva i odgovora           |
+| `be.clients`, `be.models` | Predviđeni za API klijente i modele podataka                          |
+| `fe.tests`, `be.tests`    | TestNG testovi po slojevima                                           |
 
 Primer fajla za upload nalazi se u `src/test/resources/files/upload.txt`.
 
 ## Trenutni obim
 
-Postavljeni su Maven profili, provere kvaliteta, WebDriver sesije i osnova za REST Assured klijente.
+Postavljeni su Maven profili, provere kvaliteta, WebDriver sesije, Page Object
+za Web Tables i osnova za REST Assured klijente.
 
-Sledeći koraci su konkretne Page Object klase, API klijenti i funkcionalni scenariji za Web Tables,
-Upload & Download i Book Store.
+`WebTablesTest.shouldAddEmployeeThroughRegistrationForm` dodaje zaposlenog
+preko Registration forme na `/webtables`. Za svako izvršavanje koristi jedinstvenu
+email adresu, čeka zatvaranje forme i poredi svih šest vrednosti u pronađenom redu
+sa unetim podacima. Test proverava zapis u tabeli i ne kreira Book Store nalog.
+
+Preostaju negativni scenariji za Web Tables, Upload & Download i Book Store API testovi.

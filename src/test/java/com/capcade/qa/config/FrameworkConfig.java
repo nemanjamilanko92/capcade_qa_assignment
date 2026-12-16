@@ -70,12 +70,32 @@ public final class FrameworkConfig {
         return positiveInt("test.threads");
     }
 
+    public static URI uiBaseUri() {
+        return URI.create(value("ui.baseUrl"));
+    }
+
     public static String browser() {
         return value("browser");
     }
 
     public static boolean headless() {
         return flag("headless");
+    }
+
+    public static boolean autoOpenReport() {
+        return flag("allure.autoOpen") && !headless() && System.getenv("CI") == null;
+    }
+
+    public static String parentSuite() {
+        return value("allure.parentSuite");
+    }
+
+    public static String uiSuite() {
+        return value("allure.uiSuite");
+    }
+
+    public static String apiSuite() {
+        return value("allure.apiSuite");
     }
 
     public static boolean bidi() {
