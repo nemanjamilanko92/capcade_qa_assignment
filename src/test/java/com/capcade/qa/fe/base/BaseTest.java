@@ -12,17 +12,20 @@ public abstract class BaseTest {
     @BeforeMethod(alwaysRun = true)
     public final void startBrowser() {
         String browser = System.getProperty("browser", "chrome");
-        String headless = System.getProperty("headless", "false");
-        if (!"true".equalsIgnoreCase(headless) && !"false".equalsIgnoreCase(headless)) {
-            throw new IllegalArgumentException("Use -Dheadless=true or -Dheadless=false");
-        }
-
-        DriverFactory.start(browser, Boolean.parseBoolean(headless));
+        DriverFactory.start(browser, flag("headless"), flag("bidi"));
         driver().manage()
                 .timeouts()
                 .implicitlyWait(Duration.ZERO)
                 .pageLoadTimeout(Duration.ofSeconds(60))
                 .scriptTimeout(Duration.ofSeconds(30));
+    }
+
+    private static boolean flag(String name) {
+        String value = System.getProperty(name, "false");
+        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value)) {
+            throw new IllegalArgumentException("Use -D" + name + "=true or -D" + name + "=false");
+        }
+        return Boolean.parseBoolean(value);
     }
 
     protected final WebDriver driver() {

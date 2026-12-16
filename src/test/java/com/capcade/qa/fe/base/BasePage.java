@@ -1,5 +1,6 @@
 package com.capcade.qa.fe.base;
 
+import com.capcade.qa.fe.utils.NetworkUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -16,6 +17,7 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 public abstract class BasePage {
     private final WebDriver driver;
     private final WebDriverWait wait;
+    private final Duration timeout;
 
     protected BasePage(WebDriver driver) {
         this.driver = Objects.requireNonNull(driver, "driver");
@@ -23,7 +25,8 @@ public abstract class BasePage {
         if (seconds <= 0) {
             throw new IllegalArgumentException("ui.waitSeconds must be positive");
         }
-        wait = new WebDriverWait(driver, Duration.ofSeconds(seconds));
+        timeout = Duration.ofSeconds(seconds);
+        wait = new WebDriverWait(driver, timeout);
     }
 
     protected final void open(String url) {
@@ -58,6 +61,18 @@ public abstract class BasePage {
         waitForClickable(locator).click();
     }
 
+    protected final NetworkUtils.Request clickAndWaitForRequest(
+            By locator, String method, String url) {
+        WebElement target = waitForClickable(locator);
+        return NetworkUtils.waitForRequest(driver, method, url, timeout, target::click);
+    }
+
+    protected final NetworkUtils.Response clickAndWaitForResponse(
+            By locator, String method, String url) {
+        WebElement target = waitForClickable(locator);
+        return NetworkUtils.waitForResponse(driver, method, url, timeout, target::click);
+    }
+
     protected final void clear(By locator) {
         waitForClickable(locator).clear();
     }
@@ -79,10 +94,11 @@ public abstract class BasePage {
 
     protected final List<String> getTexts(By locator) {
         return waitUntil(
-                d -> d.findElements(locator).stream()
-                        .filter(WebElement::isDisplayed)
-                        .map(WebElement::getText)
-                        .toList());
+                d ->
+                        d.findElements(locator).stream()
+                                .filter(WebElement::isDisplayed)
+                                .map(WebElement::getText)
+                                .toList());
     }
 
     protected final String getAttribute(By locator, String name) {
