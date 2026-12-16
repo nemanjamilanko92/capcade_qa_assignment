@@ -45,6 +45,25 @@ drajver. Primer za PowerShell nakon dodavanja UI testova je
 
 Svaka nit može imati jednu aktivnu sesiju. Paralelno izvršavanje nije globalno uključeno.
 
+## BasePage i eksplicitna čekanja
+
+Page Object klase nasleđuju `fe.base.BasePage` i prosleđuju WebDriver konstruktoru
+preko `super(driver)`. U test metodi kreiraj stranicu pomoću `driver()`.
+Za elemente čuvaj `By` lokatore kako bi ih Selenium ponovo pronašao posle izmene DOM-a.
+
+Podrazumevano čekanje je 10 sekundi. Možeš ga promeniti Maven argumentom
+`"-Dui.waitSeconds=15"`. Vrednost mora biti pozitivan ceo broj.
+
+| Metode | Ponašanje |
+| --- | --- |
+| `open`, `click`, `clear`, `type` | Otvaranje URL-a i interakcija sa elementima. `type` zamenjuje prethodni sadržaj polja. |
+| `waitForPresence`, `waitForVisible`, `waitForClickable`, `waitForInvisible` | Čekanje na određeno stanje elementa. Prisutan element može biti sakriven. |
+| `waitForText`, `waitUntil` | Čekanje na deo teksta ili prilagođeni Selenium uslov. Uslov može da se izvrši više puta, pa akcije kao što je klik drži van njega. |
+| `getText`, `getTexts` | Tekst vidljivog elementa ili lista trenutno vidljivih tekstova. Pre čitanja dinamičke tabele sačekaj da se osveži jer je i prazna lista validan rezultat. |
+| `getAttribute`, `getValue`, `getValidationMessage` | HTML atribut, trenutna vrednost polja i poruka ugrađene validacije browsera. Jezik poruke zavisi od browsera. |
+| `isDisplayed`, `isEnabled` | Prva metoda odmah proverava vidljivost, a druga čeka vidljiv element i proverava da li je omogućen. |
+| `uploadFile` | Proverava lokalnu putanju i šalje je direktno u polje za fajl, čak i kada je polje sakriveno. |
+
 ## Provera kvaliteta koda
 
 Maven u fazi `validate` proverava Java kod oba sloja, čak i kada je izabran
@@ -67,7 +86,7 @@ Paketi se nalaze u `src/test/java/com/capcade/qa/`.
 | Paket                     | Namena                                                              |
 | ------------------------- | ------------------------------------------------------------------- |
 | `config`                  | Zajednička podešavanja za FE i BE                                   |
-| `fe.base`                 | TestNG metode za pripremu i zatvaranje UI sesije                    |
+| `fe.base`                 | TestNG životni ciklus, Selenium metode i eksplicitna čekanja        |
 | `fe.driver`               | Kreiranje, izolacija i zatvaranje Chrome, Edge i Firefox sesija     |
 | `fe.pages`, `fe.utils`    | Page Object klase i pomoćne metode za UI, uključujući snimke ekrana |
 | `be.specs`                | Zajednička REST Assured specifikacija zahteva                       |
@@ -80,6 +99,5 @@ Primer fajla za upload nalazi se u `src/test/resources/files/upload.txt`.
 
 Postavljeni su Maven profili, zavisnosti, Spotless, Checkstyle i upravljanje WebDriver sesijama.
 
-Sledeći koraci su eksplicitna čekanja,
-Page Object klase, API klijenti i funkcionalni scenariji za Web Tables,
+Sledeći koraci su konkretne Page Object klase, API klijenti i funkcionalni scenariji za Web Tables,
 Upload & Download i Book Store.
