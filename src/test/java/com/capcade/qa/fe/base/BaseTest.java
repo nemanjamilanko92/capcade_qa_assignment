@@ -13,6 +13,11 @@ import org.testng.annotations.BeforeMethod;
 public abstract class BaseTest extends TestLifecycle {
     @BeforeMethod(alwaysRun = true)
     public final void startBrowser() {
+        log.debug(
+                "Starting browser={} headless={} bidi={}",
+                FrameworkConfig.browser(),
+                FrameworkConfig.headless(),
+                FrameworkConfig.bidi());
         DriverFactory.start(FrameworkConfig.browser(), FrameworkConfig.headless());
         driver().manage()
                 .timeouts()
@@ -32,6 +37,7 @@ public abstract class BaseTest extends TestLifecycle {
                 FailureScreenshot.capture(driver(), result);
             }
         } finally {
+            log.debug("Closing browser");
             DriverFactory.quit();
         }
     }

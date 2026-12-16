@@ -22,6 +22,38 @@ Maven Surefire traži klase čije se ime završava na `Test` u paketima
 `fe.tests` i `be.tests` i njihovim potpaketima. Izveštaji su u
 `target/surefire-reports/`.
 
+## Log4j 2 i Allure
+
+Log4j 2 piše u konzolu i `target/logs/tests.log`. Svaki test dobija ID koji se
+prikazuje uz ime niti i klase. Podešavanje `log.level` u `framework.properties`
+kontroliše logove paketa `com.capcade.qa`. Podrazumevani nivo je `INFO`.
+Za detaljniji izlaz dodaj `"-Dlog.level=DEBUG"`. Rotacija fajlova je podešena
+u [log4j2-test.xml](src/test/resources/log4j2-test.xml) na 10 MB i do pet arhiva.
+
+TestNG automatski upisuje rezultate u `target/allure-results/`. Za svež izveštaj
+pokreni testove sa `clean`, a zatim generiši HTML zasebnom komandom čak i ako
+neki test padne. Između ove dve komande izostavi `clean` kako bi rezultati ostali dostupni.
+
+```powershell
+mvn clean test "-Dheadless=true"
+mvn allure:report
+```
+
+HTML se nalazi u `target/site/allure-maven-plugin/`. Za lokalni pregled u browseru
+pokreni `mvn allure:serve` i zaustavi server sa `Ctrl+C`. Maven dodatak preuzima
+Allure CLI u `.allure/` pri prvom generisanju izveštaja.
+
+Kod neuspešnog UI testa snimak ekrana se nalazi u Allure koraku `stopBrowser`.
+REST Assured filter beleži metodu, putanju bez query parametara, HTTP status
+i trajanje kao korak u izveštaju i kao unos u logu. Filter izostavlja zaglavlja
+i tela zahteva i odgovora. Pre deljenja proveri da li snimci ekrana, parametri
+testa i poruke asercija sadrže poverljive podatke.
+
+Testovi koji nasleđuju `BaseTest` ili `BaseApiTest` mogu direktno koristiti
+`log.info("Preparing test data")`. Za opis koraka koristi
+`Allure.step("Open web tables", () -> page.openTables())` uz import
+`io.qameta.allure.Allure`.
+
 ## Centralna konfiguracija
 
 Podrazumevane vrednosti za FE, BE i TestNG nalaze se u

@@ -22,6 +22,7 @@ public final class ApiSpecs {
         return new RequestSpecBuilder()
                 .setBaseUri(config.baseUri())
                 .setAccept(ContentType.JSON)
+                .addFilter(new ApiReportingFilter())
                 .setConfig(
                         RestAssuredConfig.config()
                                 .httpClient(http)

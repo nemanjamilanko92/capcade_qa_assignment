@@ -1,16 +1,22 @@
 package com.capcade.qa.common;
 
+import java.lang.reflect.Method;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.ThreadContext;
 import org.testng.ITestResult;
-import org.testng.Reporter;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 
 public abstract class TestLifecycle {
+    protected final Logger log = LogManager.getLogger(getClass());
     private final ThreadLocal<TestContext> current = new ThreadLocal<>();
 
     @BeforeMethod(alwaysRun = true)
-    public final void beginTest() {
+    public final void beginTest(Method method) {
         current.set(new TestContext());
+        ThreadContext.put("testId", context().id());
+        log.info("Starting {}", method.getName());
     }
 
     protected final TestContext context() {
@@ -32,22 +38,25 @@ public abstract class TestLifecycle {
             if (context == null) {
                 return;
             }
-            if (result.getStatus() == ITestResult.FAILURE) {
-                Reporter.log(
-                        "Failed "
-                                + result.getMethod().getQualifiedName()
-                                + " ["
-                                + context.id()
-                                + "]",
-                        true);
-            }
             context.cleanup().close();
+            String name = result.getMethod().getMethodName();
+            long duration = result.getEndMillis() - result.getStartMillis();
+            switch (result.getStatus()) {
+                case ITestResult.SUCCESS -> log.info("Passed {} in {} ms", name, duration);
+                case ITestResult.SKIP -> log.warn("Skipped {}", name);
+                default -> log.error("Failed {} in {} ms", name, duration);
+            }
         } catch (AssertionError failure) {
+            log.error(
+                    "Cleanup failed for {} ({} errors)",
+                    result.getName(),
+                    failure.getSuppressed().length);
             if (result.getThrowable() != null) {
                 result.getThrowable().addSuppressed(failure);
             }
             throw failure;
         } finally {
+            ThreadContext.remove("testId");
             current.remove();
         }
     }

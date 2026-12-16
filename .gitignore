@@ -1,4 +1,6 @@
 target/
+.allure/
+allure-results/
 test-output/
 .idea/
 *.iml
