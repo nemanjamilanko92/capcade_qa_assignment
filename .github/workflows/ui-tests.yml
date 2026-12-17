@@ -1,4 +1,4 @@
-name: UI tests
+name: API and UI tests
 
 on:
   push:
@@ -9,8 +9,43 @@ permissions:
   contents: read
 
 jobs:
+  api:
+    name: API tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run API tests
+        run: >-
+          mvn --batch-mode --no-transfer-progress clean test -Pbe
+          -Dtest.threads=2 -Dallure.autoOpen=false
+
+      - name: Upload API reports and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-results
+          path: |
+            target/allure-results/
+            target/site/allure-maven-plugin/index.html
+            target/site/allure-generate.log
+            target/surefire-reports/
+            target/logs/
+
   ui:
     name: UI tests (${{ matrix.browser }})
+    needs: api
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -50,7 +85,7 @@ jobs:
 
   report:
     name: Build combined Allure report
-    needs: ui
+    needs: [api, ui]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -65,10 +100,10 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Download browser results
+      - name: Download API and browser results
         uses: actions/download-artifact@v8
         with:
-          pattern: ui-results-*
+          pattern: '*-results*'
           path: target
 
       - name: Restore previous trends and cache the new history

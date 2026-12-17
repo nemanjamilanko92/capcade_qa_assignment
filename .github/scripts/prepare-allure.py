@@ -6,11 +6,11 @@ import shutil
 from pathlib import Path
 
 
-def merge_browser(browser, output):
-    source = Path("target") / f"ui-results-{browser}" / "allure-results"
+def merge_results(artifact, output, browser=None):
+    source = Path("target") / artifact / "allure-results"
     results = list(source.glob("*-result.json"))
     if not results:
-        raise SystemExit(f"No {browser} test results found in {source}")
+        raise SystemExit(f"No test results found in {source}")
 
     # Keep the original UUIDs so fixture and screenshot references remain valid.
     for path in source.iterdir():
@@ -19,7 +19,7 @@ def merge_browser(browser, output):
         destination = output / path.name
         if destination.exists():
             raise SystemExit(f"Duplicate Allure file: {path.name}")
-        if not path.name.endswith("-result.json"):
+        if browser is None or not path.name.endswith("-result.json"):
             shutil.copyfile(path, destination)
             continue
 
@@ -34,14 +34,15 @@ def merge_browser(browser, output):
             if label["name"] == "suite":
                 label["value"] = browser.title()
         destination.write_text(json.dumps(result), encoding="utf-8")
-    print(f"{browser}: {len(results)} test results")
+    print(f"{artifact}: {len(results)} test results")
 
 
 def main():
     output = Path("target/allure-results")
     output.mkdir(parents=True)
+    merge_results("api-results", output)
     for browser in ("chrome", "firefox"):
-        merge_browser(browser, output)
+        merge_results(f"ui-results-{browser}", output, browser)
 
     previous = Path("target/allure-site/history")
     if previous.is_dir():
@@ -53,9 +54,9 @@ def main():
         "name": "GitHub Actions",
         "type": "github",
         "buildOrder": number,
-        "buildName": f"UI tests #{number}",
+        "buildName": f"API and UI tests #{number}",
         "buildUrl": f"{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
-        "reportName": f"DemoQA UI tests #{number}",
+        "reportName": f"DemoQA API and UI tests #{number}",
     }
     (output / "executor.json").write_text(json.dumps(executor), encoding="utf-8")
 
