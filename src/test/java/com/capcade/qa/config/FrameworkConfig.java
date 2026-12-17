@@ -121,4 +121,8 @@ public final class FrameworkConfig {
     public static Path screenshotDirectory() {
         return Path.of(value("ui.screenshotDir"));
     }
+
+    public static Path downloadDirectory() {
+        return Path.of(value("ui.downloadDir"));
+    }
 }

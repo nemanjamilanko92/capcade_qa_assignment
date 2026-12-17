@@ -9,7 +9,11 @@ public final class RegistrationFormData {
     private RegistrationFormData() {}
 
     public static Employee validEmployee(String testId) {
-        return Employee.withEmail(EmailUtils.uniqueEmail(testId));
+        return employeeWithEmail(EmailUtils.uniqueEmail(testId));
+    }
+
+    public static Employee employeeWithEmail(String email) {
+        return new Employee("Ana", "Petrovic", "29", email, "4200", "Engineering");
     }
 
     public static Employee boundaryEmployee(

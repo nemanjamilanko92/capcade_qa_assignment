@@ -1,7 +1,9 @@
 package com.capcade.qa.fe.driver;
 
 import com.capcade.qa.config.FrameworkConfig;
+import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Map;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -15,17 +17,25 @@ public final class DriverFactory {
 
     private DriverFactory() {}
 
-    public static void start(String browser, boolean headless) {
+    public static void start(String browser, boolean headless, Path downloadDirectory) {
         if (DRIVER.get() != null) {
             throw new IllegalStateException("This thread already has an active WebDriver session");
         }
 
         int width = FrameworkConfig.windowWidth();
         int height = FrameworkConfig.windowHeight();
+        String directory = downloadDirectory.toAbsolutePath().toString();
+        Map<String, Object> downloadPreferences =
+                Map.of(
+                        "download.default_directory",
+                        directory,
+                        "download.prompt_for_download",
+                        false);
         WebDriver driver =
                 switch (browser.trim().toLowerCase(Locale.ROOT)) {
                     case "chrome" -> {
                         ChromeOptions options = new ChromeOptions();
+                        options.setExperimentalOption("prefs", downloadPreferences);
                         options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
@@ -34,6 +44,7 @@ public final class DriverFactory {
                     }
                     case "edge" -> {
                         EdgeOptions options = new EdgeOptions();
+                        options.setExperimentalOption("prefs", downloadPreferences);
                         options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
@@ -42,6 +53,11 @@ public final class DriverFactory {
                     }
                     case "firefox" -> {
                         FirefoxOptions options = new FirefoxOptions();
+                        options.addPreference("browser.download.folderList", 2);
+                        options.addPreference("browser.download.dir", directory);
+                        options.addPreference("browser.download.useDownloadDir", true);
+                        options.addPreference(
+                                "browser.helperApps.neverAsk.saveToDisk", "image/jpeg");
                         options.addArguments("--width=" + width, "--height=" + height);
                         if (headless) {
                             options.addArguments("-headless");

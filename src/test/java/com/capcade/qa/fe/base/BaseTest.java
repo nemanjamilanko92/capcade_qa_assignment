@@ -4,7 +4,9 @@ import com.capcade.qa.common.TestLifecycle;
 import com.capcade.qa.config.FrameworkConfig;
 import com.capcade.qa.fe.driver.DriverFactory;
 import com.capcade.qa.fe.pages.PageObjectManager;
+import com.capcade.qa.fe.utils.DownloadDirectory;
 import com.capcade.qa.fe.utils.FailureScreenshot;
+import java.io.IOException;
 import java.time.Duration;
 import org.openqa.selenium.WebDriver;
 import org.testng.IConfigurable;
@@ -33,17 +35,19 @@ public abstract class BaseTest extends TestLifecycle implements IConfigurable {
     }
 
     @BeforeMethod(alwaysRun = true)
-    public final void startBrowser() {
+    public final void startBrowser() throws IOException {
         String browser = FrameworkConfig.browser();
         boolean headless = FrameworkConfig.headless();
         log.debug("Starting browser={} headless={}", browser, headless);
-        DriverFactory.start(browser, headless);
+        DownloadDirectory downloads = new DownloadDirectory(FrameworkConfig.downloadDirectory());
+        onCleanup(downloads::close);
+        DriverFactory.start(browser, headless, downloads.path());
         driver().manage()
                 .timeouts()
                 .implicitlyWait(Duration.ZERO)
                 .pageLoadTimeout(FrameworkConfig.pageLoadTimeout())
                 .scriptTimeout(FrameworkConfig.scriptTimeout());
-        currentPages.set(new PageObjectManager(driver()));
+        currentPages.set(new PageObjectManager(driver(), downloads));
     }
 
     protected final PageObjectManager pages() {

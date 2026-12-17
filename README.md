@@ -29,8 +29,9 @@ mvn clean test -Pfe "-Dheadless=true"
 | Run tests sequentially | `mvn test "-Dtest.threads=1"` |
 | Check formatting and lint without running tests | `mvn validate` |
 
-**Current coverage.** The UI suite covers [Web Tables](https://demoqa.com/webtables).
-Upload & Download and Book Store API scenarios are pending. The `be` profile currently
+The UI suite covers [Web Tables](https://demoqa.com/webtables) and
+[Upload & Download](https://demoqa.com/upload-download).
+Book Store API scenarios are pending. The `be` profile currently
 fails with `No tests were executed` because Maven Surefire requires at least one test.
 
 ## Configuration
