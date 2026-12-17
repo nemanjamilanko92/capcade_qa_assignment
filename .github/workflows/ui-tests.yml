@@ -1,0 +1,47 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: UI tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Run UI tests
+        run: >-
+          mvn --batch-mode --no-transfer-progress clean test -Pfe
+          -Dbrowser=${{ matrix.browser }} -Dheadless=true -Dtest.threads=4
+
+      - name: Upload reports and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-results-${{ matrix.browser }}
+          path: |
+            target/site/allure-maven-plugin/index.html
+            target/site/allure-generate.log
+            target/surefire-reports/
+            target/logs/
+            target/screenshots/

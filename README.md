@@ -43,6 +43,13 @@ browser, timeouts and thread count. Override any setting for one run with a quot
 mvn test -Pfe "-Dbrowser=edge" "-Dheadless=true" "-Dtest.threads=4"
 ```
 
+## GitHub Actions
+
+Every push to `main` runs the [UI workflow](.github/workflows/ui-tests.yml) in two
+parallel jobs. Headless Chrome and Firefox each use four TestNG threads. In the
+Actions tab, open the run and download `ui-results-chrome` or `ui-results-firefox`
+for the Allure report, Surefire results, logs and any failure screenshots.
+
 ## Architecture
 
 The Java packages live under [src/test/java/com/capcade/qa](src/test/java/com/capcade/qa).
