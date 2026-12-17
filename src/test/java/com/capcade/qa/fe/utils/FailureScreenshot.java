@@ -21,8 +21,6 @@ import org.testng.ITestResult;
 public final class FailureScreenshot implements IInvokedMethodListener {
     private static final Logger LOG = LogManager.getLogger();
 
-    // The test is still active in Allure here. @AfterMethod has its own fixture
-    // context.
     @Override
     public void afterInvocation(IInvokedMethod method, ITestResult result) {
         if (!method.isTestMethod()
@@ -30,6 +28,10 @@ public final class FailureScreenshot implements IInvokedMethodListener {
                 || result.getStatus() != ITestResult.FAILURE) {
             return;
         }
+        capture(result.getMethod().getMethodName());
+    }
+
+    public static void capture(String methodName) {
         byte[] png;
         try {
             WebDriver driver = DriverFactory.getDriver();
@@ -48,7 +50,7 @@ public final class FailureScreenshot implements IInvokedMethodListener {
             LOG.warn("Could not attach screenshot to Allure", e);
         }
         try {
-            String name = result.getMethod().getMethodName() + "-" + UUID.randomUUID() + ".png";
+            String name = methodName + "-" + UUID.randomUUID() + ".png";
             Path directory = Files.createDirectories(FrameworkConfig.screenshotDirectory());
             Path file = Files.write(directory.resolve(name), png);
             LOG.info("Saved screenshot {}", file);

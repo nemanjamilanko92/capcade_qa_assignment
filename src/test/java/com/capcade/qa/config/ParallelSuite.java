@@ -13,7 +13,6 @@ public final class ParallelSuite implements IAlterSuiteListener {
                     threads == 1 ? XmlSuite.ParallelMode.NONE : XmlSuite.ParallelMode.METHODS);
             suite.setThreadCount(threads);
             suite.setDataProviderThreadCount(threads);
-            suite.shouldUseGlobalThreadPool(true);
         }
     }
 }

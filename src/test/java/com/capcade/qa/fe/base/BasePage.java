@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -52,6 +53,10 @@ public abstract class BasePage {
 
     protected final void click(By locator) {
         waitForClickable(locator).click();
+    }
+
+    protected final void clickWithJavaScript(WebElement element) {
+        ((JavascriptExecutor) driver).executeScript("arguments[0].click()", element);
     }
 
     protected final void clear(By locator) {
