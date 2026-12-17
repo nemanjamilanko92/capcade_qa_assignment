@@ -16,10 +16,6 @@ public final class DriverFactory {
     private DriverFactory() {}
 
     public static void start(String browser, boolean headless) {
-        start(browser, headless, FrameworkConfig.bidi());
-    }
-
-    public static void start(String browser, boolean headless, boolean bidi) {
         if (DRIVER.get() != null) {
             throw new IllegalStateException("This thread already has an active WebDriver session");
         }
@@ -30,9 +26,6 @@ public final class DriverFactory {
                 switch (browser.trim().toLowerCase(Locale.ROOT)) {
                     case "chrome" -> {
                         ChromeOptions options = new ChromeOptions();
-                        if (bidi) {
-                            options.enableBiDi();
-                        }
                         options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
@@ -41,9 +34,6 @@ public final class DriverFactory {
                     }
                     case "edge" -> {
                         EdgeOptions options = new EdgeOptions();
-                        if (bidi) {
-                            options.enableBiDi();
-                        }
                         options.addArguments("--window-size=" + width + "," + height);
                         if (headless) {
                             options.addArguments("--headless");
@@ -52,9 +42,6 @@ public final class DriverFactory {
                     }
                     case "firefox" -> {
                         FirefoxOptions options = new FirefoxOptions();
-                        if (bidi) {
-                            options.enableBiDi();
-                        }
                         options.addArguments("--width=" + width, "--height=" + height);
                         if (headless) {
                             options.addArguments("-headless");

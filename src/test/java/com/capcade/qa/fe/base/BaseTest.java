@@ -11,12 +11,10 @@ import org.testng.annotations.BeforeMethod;
 public abstract class BaseTest extends TestLifecycle {
     @BeforeMethod(alwaysRun = true)
     public final void startBrowser() {
-        log.debug(
-                "Starting browser={} headless={} bidi={}",
-                FrameworkConfig.browser(),
-                FrameworkConfig.headless(),
-                FrameworkConfig.bidi());
-        DriverFactory.start(FrameworkConfig.browser(), FrameworkConfig.headless());
+        String browser = FrameworkConfig.browser();
+        boolean headless = FrameworkConfig.headless();
+        log.debug("Starting browser={} headless={}", browser, headless);
+        DriverFactory.start(browser, headless);
         driver().manage()
                 .timeouts()
                 .implicitlyWait(Duration.ZERO)

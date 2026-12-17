@@ -98,10 +98,6 @@ public final class FrameworkConfig {
         return value("allure.apiSuite");
     }
 
-    public static boolean bidi() {
-        return flag("bidi");
-    }
-
     public static int windowWidth() {
         return positiveInt("ui.windowWidth");
     }

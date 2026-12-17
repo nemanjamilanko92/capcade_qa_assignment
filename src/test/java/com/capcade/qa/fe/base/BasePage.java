@@ -1,10 +1,8 @@
 package com.capcade.qa.fe.base;
 
 import com.capcade.qa.config.FrameworkConfig;
-import com.capcade.qa.fe.utils.NetworkUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import org.openqa.selenium.By;
@@ -18,12 +16,10 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 public abstract class BasePage {
     private final WebDriver driver;
     private final WebDriverWait wait;
-    private final Duration timeout;
 
     protected BasePage(WebDriver driver) {
         this.driver = Objects.requireNonNull(driver, "driver");
-        timeout = FrameworkConfig.explicitWait();
-        wait = new WebDriverWait(driver, timeout);
+        wait = new WebDriverWait(driver, FrameworkConfig.explicitWait());
     }
 
     protected final void open(String url) {
@@ -56,18 +52,6 @@ public abstract class BasePage {
 
     protected final void click(By locator) {
         waitForClickable(locator).click();
-    }
-
-    protected final NetworkUtils.Request clickAndWaitForRequest(
-            By locator, String method, String url) {
-        WebElement target = waitForClickable(locator);
-        return NetworkUtils.waitForRequest(driver, method, url, timeout, target::click);
-    }
-
-    protected final NetworkUtils.Response clickAndWaitForResponse(
-            By locator, String method, String url) {
-        WebElement target = waitForClickable(locator);
-        return NetworkUtils.waitForResponse(driver, method, url, timeout, target::click);
     }
 
     protected final void clear(By locator) {
