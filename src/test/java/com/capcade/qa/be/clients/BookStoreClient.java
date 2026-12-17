@@ -9,10 +9,6 @@ public final class BookStoreClient extends BaseApi {
     private static final String BOOK = "/BookStore/v1/Book";
     private static final String BOOKS = "/BookStore/v1/Books";
 
-    public BookStoreClient(ApiConfig config) {
-        super(config);
-    }
-
     public BookStoreClient(ApiConfig config, String token) {
         super(config, token);
     }

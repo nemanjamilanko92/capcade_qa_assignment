@@ -8,9 +8,10 @@ from pathlib import Path
 
 def merge_results(artifact, output, browser=None):
     source = Path("target") / artifact / "allure-results"
-    results = list(source.glob("*-result.json"))
-    if not results:
-        raise SystemExit(f"No test results found in {source}")
+    count = sum(path.is_file() for path in source.glob("*-result.json"))
+    if not count:
+        print(f"::warning::No Allure test results in {artifact}. Skipping this job.")
+        return 0
 
     # Keep the original UUIDs so fixture and screenshot references remain valid.
     for path in source.iterdir():
@@ -34,29 +35,52 @@ def merge_results(artifact, output, browser=None):
             if label["name"] == "suite":
                 label["value"] = browser.title()
         destination.write_text(json.dumps(result), encoding="utf-8")
-    print(f"{artifact}: {len(results)} test results")
+    print(f"{artifact}: {count} test results")
+    return count
+
+
+def write_summary(title, counts):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as summary:
+        print(f"### {title}\n", file=summary)
+        print("| Suite | Test results |\n| --- | --- |", file=summary)
+        for name, count in counts.items():
+            print(f"| {name} | {count or '**No results**'} |", file=summary)
 
 
 def main():
     output = Path("target/allure-results")
     output.mkdir(parents=True)
-    merge_results("api-results", output)
+    counts = {"API": merge_results("api-results", output)}
     for browser in ("chrome", "firefox"):
-        merge_results(f"ui-results-{browser}", output, browser)
+        counts[browser.title()] = merge_results(f"ui-results-{browser}", output, browser)
+
+    if not any(counts.values()):
+        message = "No Allure test results from any job. Skipping publication."
+        write_summary(message, counts)
+        raise SystemExit(message)
+
+    number = int(os.environ["GITHUB_RUN_NUMBER"])
+    title = f"DemoQA API and UI tests #{number}"
+    missing = [name for name, count in counts.items() if not count]
+    if missing:
+        title = f"Partial report - missing {', '.join(missing)} - {title}"
+    write_summary(title, counts)
 
     previous = Path("target/allure-site/history")
     if previous.is_dir():
         shutil.copytree(previous, output / "history")
 
     repo = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
-    number = int(os.environ["GITHUB_RUN_NUMBER"])
     executor = {
         "name": "GitHub Actions",
         "type": "github",
         "buildOrder": number,
         "buildName": f"API and UI tests #{number}",
         "buildUrl": f"{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
-        "reportName": f"DemoQA API and UI tests #{number}",
+        "reportName": title,
     }
     (output / "executor.json").write_text(json.dumps(executor), encoding="utf-8")
 

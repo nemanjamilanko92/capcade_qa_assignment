@@ -47,10 +47,6 @@ public abstract class BasePage {
         waitUntil(ExpectedConditions.invisibilityOfElementLocated(locator));
     }
 
-    protected final void waitForText(By locator, String text) {
-        waitUntil(ExpectedConditions.textToBePresentInElementLocated(locator, text));
-    }
-
     protected final void click(By locator) {
         waitForClickable(locator).click();
     }
@@ -93,14 +89,6 @@ public abstract class BasePage {
 
     protected final String getValue(By locator) {
         return waitForPresence(locator).getDomProperty("value");
-    }
-
-    protected final String getValidationMessage(By locator) {
-        return waitForPresence(locator).getDomProperty("validationMessage");
-    }
-
-    protected final boolean isEnabled(By locator) {
-        return waitForVisible(locator).isEnabled();
     }
 
     protected final boolean isDisplayed(By locator) {

@@ -1,7 +1,5 @@
 package com.capcade.qa.be.specs;
 
-import static org.hamcrest.Matchers.emptyString;
-
 import com.capcade.qa.config.ApiConfig;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.builder.ResponseSpecBuilder;
@@ -32,18 +30,18 @@ public final class ApiSpecs {
                 .build();
     }
 
-    public static ResponseSpecification status(int code) {
-        return new ResponseSpecBuilder().expectStatusCode(code).build();
+    public static ResponseSpecification success(ApiSuccess expected) {
+        ResponseSpecBuilder builder = new ResponseSpecBuilder().expectStatusCode(expected.status());
+        expected.expectations().accept(builder);
+        return builder.build();
     }
 
-    public static ResponseSpecification json(int code) {
+    public static ResponseSpecification error(ApiError expected) {
         return new ResponseSpecBuilder()
-                .expectStatusCode(code)
+                .expectStatusCode(expected.status())
                 .expectContentType(ContentType.JSON)
+                .expectBody("code", expected.code())
+                .expectBody("message", expected.message())
                 .build();
-    }
-
-    public static ResponseSpecification noContent() {
-        return new ResponseSpecBuilder().expectStatusCode(204).expectBody(emptyString()).build();
     }
 }

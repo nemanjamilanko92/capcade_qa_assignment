@@ -113,9 +113,11 @@ jobs:
           key: allure-history-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: allure-history-
 
+      - name: Combine available Allure results
+        run: python3 .github/scripts/prepare-allure.py
+
       - name: Generate the site
         run: |
-          python3 .github/scripts/prepare-allure.py
           mvn --batch-mode --no-transfer-progress allure:install
           bash .allure/allure-*/bin/allure generate target/allure-results --clean -o target/allure-site
           test -s target/allure-site/index.html

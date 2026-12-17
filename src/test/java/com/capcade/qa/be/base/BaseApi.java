@@ -12,10 +12,6 @@ public abstract class BaseApi {
     private final ApiConfig config;
     private final String bearerToken;
 
-    protected BaseApi() {
-        this(ApiConfig.fromSystemProperties());
-    }
-
     protected BaseApi(ApiConfig config) {
         this.config = Objects.requireNonNull(config);
         this.bearerToken = null;

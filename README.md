@@ -59,6 +59,9 @@ UI tests still run if API tests fail. Cancelling the workflow stops the remainin
 
 The [workflow](.github/workflows/ui-tests.yml) combines the API, Chrome and Firefox
 results into one public Allure report on GitHub Pages, including failed tests.
+If a job produces no results, the report title and workflow summary identify the
+missing suite. If all results are missing, publication stops and the previous
+report stays online.
 Trend charts use cached Allure history. Keep sensitive data out of test reports and screenshots.
 
 Download `api-results`, `ui-results-chrome` or `ui-results-firefox` from the workflow

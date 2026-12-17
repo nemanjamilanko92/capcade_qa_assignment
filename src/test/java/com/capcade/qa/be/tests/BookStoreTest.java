@@ -1,9 +1,6 @@
 package com.capcade.qa.be.tests;
 
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsStringIgnoringCase;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
@@ -16,7 +13,9 @@ import com.capcade.qa.be.clients.BookStoreClient;
 import com.capcade.qa.be.models.Book;
 import com.capcade.qa.be.models.Credentials;
 import com.capcade.qa.be.models.User;
+import com.capcade.qa.be.specs.ApiError;
 import com.capcade.qa.be.specs.ApiSpecs;
+import com.capcade.qa.be.specs.ApiSuccess;
 import com.capcade.qa.data.BookStoreData;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Feature;
@@ -46,7 +45,7 @@ public class BookStoreTest extends BaseApiTest {
                     Response response =
                             session.store()
                                     .replaceBook(session.userId(), first.isbn(), second.isbn());
-                    response.then().spec(ApiSpecs.json(200));
+                    response.then().spec(ApiSpecs.success(ApiSuccess.OK));
                     assertUser(session, response.as(User.class), List.of(second));
                 });
         assertCollection(session, second);
@@ -57,7 +56,7 @@ public class BookStoreTest extends BaseApiTest {
                     session.store()
                             .removeBook(session.userId(), second.isbn())
                             .then()
-                            .spec(ApiSpecs.noContent());
+                            .spec(ApiSpecs.success(ApiSuccess.NO_CONTENT));
                 });
         assertCollection(session);
     }
@@ -69,7 +68,7 @@ public class BookStoreTest extends BaseApiTest {
         addBook(session, book);
 
         Response duplicate = session.store().addBook(session.userId(), book.isbn());
-        assertApiError(duplicate, "1210", "ISBN already present in the User's Collection!");
+        duplicate.then().spec(ApiSpecs.error(ApiError.DUPLICATE_ISBN));
         assertCollection(session, book);
     }
 
@@ -86,7 +85,7 @@ public class BookStoreTest extends BaseApiTest {
         Response replacement =
                 session.store()
                         .replaceBook(session.userId(), original.isbn(), BookStoreData.UNKNOWN_ISBN);
-        assertApiError(replacement, "1205", "ISBN supplied is not available in Books Collection!");
+        replacement.then().spec(ApiSpecs.error(ApiError.ISBN_NOT_IN_CATALOG));
         assertCollection(session, original);
     }
 
@@ -99,7 +98,7 @@ public class BookStoreTest extends BaseApiTest {
         addBook(session, owned);
 
         Response removal = session.store().removeBook(session.userId(), unowned.isbn());
-        assertApiError(removal, "1206", "ISBN supplied is not available in User's Collection!");
+        removal.then().spec(ApiSpecs.error(ApiError.ISBN_NOT_IN_COLLECTION));
         assertCollection(session, owned);
     }
 
@@ -116,9 +115,7 @@ public class BookStoreTest extends BaseApiTest {
                     first.account()
                             .deleteUser(second.userId())
                             .then()
-                            .spec(ApiSpecs.json(401))
-                            .body("code", notNullValue())
-                            .body("message", containsStringIgnoringCase("not authorized"));
+                            .spec(ApiSpecs.error(ApiError.UNAUTHORIZED));
                 });
         Allure.step(
                 "Verify User 2 still has access to their account", () -> assertCollection(second));
@@ -133,7 +130,7 @@ public class BookStoreTest extends BaseApiTest {
                         "Register a user with an empty collection",
                         () -> {
                             Response response = accounts.createUser(credentials);
-                            response.then().spec(ApiSpecs.json(201));
+                            response.then().spec(ApiSpecs.success(ApiSuccess.CREATED));
                             User created = response.as(User.class);
                             assertTrue(
                                     created.userId() != null && !created.userId().isBlank(),
@@ -149,10 +146,7 @@ public class BookStoreTest extends BaseApiTest {
                 "Authenticate the new user and verify authorization",
                 () -> {
                     Response response = accounts.generateToken(credentials);
-                    response.then()
-                            .spec(ApiSpecs.json(200))
-                            .body("status", equalTo("Success"))
-                            .body("result", equalTo("User authorized successfully."));
+                    response.then().spec(ApiSpecs.success(ApiSuccess.TOKEN_GENERATED));
                     String token = response.path("token");
                     assertTrue(token != null && !token.isBlank(), "Missing access token");
                     String expires = response.path("expires");
@@ -160,8 +154,7 @@ public class BookStoreTest extends BaseApiTest {
                     assertTrue(Instant.parse(expires).isAfter(Instant.now()), "Token has expired");
                     accounts.authorized(credentials)
                             .then()
-                            .spec(ApiSpecs.json(200))
-                            .body(equalTo("true"));
+                            .spec(ApiSpecs.success(ApiSuccess.AUTHORIZED));
                     return new Session(
                             user.userId(),
                             user.username(),
@@ -175,7 +168,7 @@ public class BookStoreTest extends BaseApiTest {
                 "Get the catalog and select books with distinct ISBNs",
                 () -> {
                     Response response = session.store().getBooks();
-                    response.then().spec(ApiSpecs.json(200));
+                    response.then().spec(ApiSpecs.success(ApiSuccess.OK));
                     List<Book> books = response.jsonPath().getList("books", Book.class);
                     assertNotNull(books, "Missing catalog");
                     assertTrue(books.size() >= 2, "Expected at least two books");
@@ -202,7 +195,7 @@ public class BookStoreTest extends BaseApiTest {
                     session.store()
                             .addBook(session.userId(), book.isbn())
                             .then()
-                            .spec(ApiSpecs.json(201))
+                            .spec(ApiSpecs.success(ApiSuccess.CREATED))
                             .body("books.isbn", contains(book.isbn()));
                 });
     }
@@ -212,7 +205,7 @@ public class BookStoreTest extends BaseApiTest {
                 "Read the user back and verify the complete collection",
                 () -> {
                     Response response = session.account().getUser(session.userId());
-                    response.then().spec(ApiSpecs.json(200));
+                    response.then().spec(ApiSpecs.success(ApiSuccess.OK));
                     assertUser(session, response.as(User.class), List.of(expected));
                 });
     }
@@ -223,22 +216,18 @@ public class BookStoreTest extends BaseApiTest {
         assertEquals(actual.books(), expected, "Unexpected collection");
     }
 
-    private void assertApiError(Response response, String code, String message) {
-        response.then()
-                .spec(ApiSpecs.json(400))
-                .body("code", equalTo(code))
-                .body("message", equalTo(message));
-    }
-
     private void deleteUser(Credentials credentials, String userId) {
         // Cleanup must also work if the authentication assertions failed.
         String token =
                 new AccountClient(apiConfig())
                         .generateToken(credentials)
                         .then()
-                        .spec(ApiSpecs.json(200))
+                        .spec(ApiSpecs.success(ApiSuccess.OK))
                         .extract()
                         .path("token");
-        new AccountClient(apiConfig(), token).deleteUser(userId).then().spec(ApiSpecs.noContent());
+        new AccountClient(apiConfig(), token)
+                .deleteUser(userId)
+                .then()
+                .spec(ApiSpecs.success(ApiSuccess.NO_CONTENT));
     }
 }

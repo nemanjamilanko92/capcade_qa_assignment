@@ -188,11 +188,6 @@ public final class WebTablesPage extends BasePage {
         return isDisplayed(FORM);
     }
 
-    public String validationMessage(RegistrationForm field) {
-        waitForVisible(VALIDATED_FORM);
-        return getValidationMessage(field.locator);
-    }
-
     public void closeForm() {
         Allure.step("Click Close on the Registration Form", () -> click(CLOSE));
         waitForFormToClose();
