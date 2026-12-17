@@ -3,6 +3,7 @@ name: UI tests
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,8 +41,69 @@ jobs:
         with:
           name: ui-results-${{ matrix.browser }}
           path: |
+            target/allure-results/
             target/site/allure-maven-plugin/index.html
             target/site/allure-generate.log
             target/surefire-reports/
             target/logs/
             target/screenshots/
+
+  report:
+    name: Build combined Allure report
+    needs: ui
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Download browser results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ui-results-*
+          path: target
+
+      - name: Restore previous trends and cache the new history
+        uses: actions/cache@v6
+        with:
+          path: target/allure-site/history
+          key: allure-history-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: allure-history-
+
+      - name: Generate the site
+        run: |
+          python3 .github/scripts/prepare-allure.py
+          mvn --batch-mode --no-transfer-progress allure:install
+          bash .allure/allure-*/bin/allure generate target/allure-results --clean -o target/allure-site
+          test -s target/allure-site/index.html
+
+      - name: Package the Allure site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/allure-site
+
+  deploy:
+    name: Publish Allure to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency: github-pages
+    steps:
+      - name: Deploy report
+        id: pages
+        uses: actions/deploy-pages@v4

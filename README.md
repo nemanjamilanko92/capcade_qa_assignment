@@ -45,10 +45,16 @@ mvn test -Pfe "-Dbrowser=edge" "-Dheadless=true" "-Dtest.threads=4"
 
 ## GitHub Actions
 
-Every push to `main` runs the [UI workflow](.github/workflows/ui-tests.yml) in two
-parallel jobs. Headless Chrome and Firefox each use four TestNG threads. In the
-Actions tab, open the run and download `ui-results-chrome` or `ui-results-firefox`
-for the Allure report, Surefire results, logs and any failure screenshots.
+[View the combined Allure report](https://nemanjamilanko92.github.io/capcade_qa_assignment/)
+or [run the workflow on main](https://github.com/nemanjamilanko92/capcade_qa_assignment/actions/workflows/ui-tests.yml).
+
+Every push to `main` runs Chrome and Firefox in parallel with four TestNG threads each.
+The [workflow](.github/workflows/ui-tests.yml) publishes results from both browsers
+to GitHub Pages even when tests fail. Trend charts use cached Allure history.
+The public report includes failure screenshots. Keep sensitive data out of UI tests.
+
+Download `ui-results-chrome` or `ui-results-firefox` from the workflow run for
+browser-specific Allure reports, Surefire results and logs.
 
 ## Architecture
 
