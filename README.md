@@ -24,6 +24,9 @@ mvn clean test -Pfe "-Dheadless=true"
 | Run all available tests | `mvn clean test` |
 | Run UI tests in a visible Chrome window | `mvn clean test -Pfe` |
 | Run API tests only | `mvn clean test -Pbe` |
+| Run API tests and explicitly enable Allure auto-open | `mvn clean test -Pbe "-Dheadless=false" "-Dallure.autoOpen=true"` |
+| Run one API test with the default report settings | `mvn clean test -Pbe "-Dtest=BookStoreTest#shouldManageBookCollection"` |
+| Run API tests and save the report without opening it | `mvn clean test -Pbe "-Dallure.autoOpen=false"` |
 | Run UI tests in headless Firefox | `mvn clean test -Pfe "-Dbrowser=firefox" "-Dheadless=true"` |
 | Run one test class | `mvn test "-Dtest=WebTablesTest"` |
 | Run tests sequentially | `mvn test "-Dtest.threads=1"` |
@@ -31,8 +34,9 @@ mvn clean test -Pfe "-Dheadless=true"
 
 The UI suite covers [Web Tables](https://demoqa.com/webtables) and
 [Upload & Download](https://demoqa.com/upload-download).
-Book Store API scenarios are pending. The `be` profile currently
-fails with `No tests were executed` because Maven Surefire requires at least one test.
+The [Book Store API](https://demoqa.com/swagger/) suite creates temporary accounts
+for each test, checks collection changes and error responses, then deletes the accounts.
+Run it against a test environment that allows account creation and deletion.
 
 ## Configuration
 
@@ -64,7 +68,7 @@ The Java packages live under [src/test/java/com/capcade/qa](src/test/java/com/ca
 | Package | Responsibility |
 | --- | --- |
 | `fe` | UI tests, Selenium helpers and Page Objects. Each test invocation gets its own WebDriver session and `PageObjectManager`. |
-| `be` | REST Assured base classes and reusable request and response specifications. API clients can also prepare data for UI tests. |
+| `be` | Account and Book Store clients, request and response models, REST Assured specifications and API tests. UI tests can reuse the clients for setup. |
 | `common` | Shared TestNG lifecycle, per-test context, cleanup and Allure reporting. |
 | `config` | UI and API settings and TestNG parallel execution. |
 | `data` | Test data factories and TestNG data providers. |
@@ -75,8 +79,10 @@ Spotless and Checkstyle run before the tests.
 ## Reports and logs
 
 Allure generates an HTML report after the suite finishes, including when tests fail.
-It opens automatically for local runs with a visible browser. Use `"-Dallure.autoOpen=false"`
-to disable this. The `clean` goal removes previous results from `target/`.
+With the defaults (`headless=false` and `allure.autoOpen=true`), `mvn clean test -Pbe`
+opens the report in your default browser after the API tests finish. API tests do
+not start Selenium. Auto-open requires a desktop browser and the `CI` environment
+variable to be unset. The `clean` goal removes previous results from `target/`.
 
 | Output | Location |
 | --- | --- |

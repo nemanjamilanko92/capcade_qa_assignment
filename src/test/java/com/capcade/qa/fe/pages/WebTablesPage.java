@@ -32,8 +32,7 @@ public final class WebTablesPage extends BasePage {
             String age,
             String email,
             String salary,
-            String department) {
-    }
+            String department) {}
 
     public enum RegistrationForm {
         FIRST_NAME("firstName"),
@@ -135,10 +134,11 @@ public final class WebTablesPage extends BasePage {
         return waitUntil(
                 driver -> {
                     WebElement input = driver.findElement(field.locator);
-                    Object transitioning = ((JavascriptExecutor) driver)
-                            .executeScript(
-                                    "return arguments[0].getAnimations().some(a => a.playState === 'running')",
-                                    input);
+                    Object transitioning =
+                            ((JavascriptExecutor) driver)
+                                    .executeScript(
+                                            "return arguments[0].getAnimations().some(a => a.playState === 'running')",
+                                            input);
                     if (Boolean.TRUE.equals(transitioning)) {
                         return null;
                     }
@@ -164,15 +164,16 @@ public final class WebTablesPage extends BasePage {
     }
 
     private static WebElement deleteButtonFor(WebDriver driver, String email) {
-        List<WebElement> matches = driver.findElements(ROWS).stream()
-                .filter(WebElement::isDisplayed)
-                .filter(
-                        row -> {
-                            List<WebElement> cells = row.findElements(CELLS);
-                            return cells.size() > EMAIL_COLUMN
-                                    && email.equals(cells.get(EMAIL_COLUMN).getText());
-                        })
-                .toList();
+        List<WebElement> matches =
+                driver.findElements(ROWS).stream()
+                        .filter(WebElement::isDisplayed)
+                        .filter(
+                                row -> {
+                                    List<WebElement> cells = row.findElements(CELLS);
+                                    return cells.size() > EMAIL_COLUMN
+                                            && email.equals(cells.get(EMAIL_COLUMN).getText());
+                                })
+                        .toList();
         if (matches.isEmpty()) {
             return null;
         }
@@ -227,10 +228,11 @@ public final class WebTablesPage extends BasePage {
 
     public Employee waitForRow(String email) {
         return waitUntil(
-                driver -> readRows(driver).stream()
-                        .filter(employee -> employee.email().equals(email))
-                        .findFirst()
-                        .orElse(null));
+                driver ->
+                        readRows(driver).stream()
+                                .filter(employee -> employee.email().equals(email))
+                                .findFirst()
+                                .orElse(null));
     }
 
     private static List<Employee> readRows(WebDriver driver) {
@@ -239,13 +241,14 @@ public final class WebTablesPage extends BasePage {
                 .map(row -> row.findElements(CELLS))
                 .filter(cells -> cells.size() >= 6 && !cells.get(EMAIL_COLUMN).getText().isBlank())
                 .map(
-                        cells -> new Employee(
-                                cells.get(0).getText(),
-                                cells.get(1).getText(),
-                                cells.get(2).getText(),
-                                cells.get(EMAIL_COLUMN).getText(),
-                                cells.get(4).getText(),
-                                cells.get(5).getText()))
+                        cells ->
+                                new Employee(
+                                        cells.get(0).getText(),
+                                        cells.get(1).getText(),
+                                        cells.get(2).getText(),
+                                        cells.get(EMAIL_COLUMN).getText(),
+                                        cells.get(4).getText(),
+                                        cells.get(5).getText()))
                 .toList();
     }
 }

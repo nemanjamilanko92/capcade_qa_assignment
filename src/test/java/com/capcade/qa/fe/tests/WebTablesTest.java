@@ -160,7 +160,6 @@ public class WebTablesTest extends BaseTest {
         page.waitForFormToClose();
         assertFalse(page.isFormOpen(), "Registration Form is still open");
         Employee row = page.waitForRow(expected.email());
-        // Register cleanup before comparing the other fields, even if the assertion fails.
         Reporter.getCurrentTestResult().setAttribute(CREATED_EMAIL, row.email());
         Allure.step(
                 "Verify all six columns of the new employee",

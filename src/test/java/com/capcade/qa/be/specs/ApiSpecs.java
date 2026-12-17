@@ -1,5 +1,7 @@
 package com.capcade.qa.be.specs;
 
+import static org.hamcrest.Matchers.emptyString;
+
 import com.capcade.qa.config.ApiConfig;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.builder.ResponseSpecBuilder;
@@ -39,5 +41,9 @@ public final class ApiSpecs {
                 .expectStatusCode(code)
                 .expectContentType(ContentType.JSON)
                 .build();
+    }
+
+    public static ResponseSpecification noContent() {
+        return new ResponseSpecBuilder().expectStatusCode(204).expectBody(emptyString()).build();
     }
 }
