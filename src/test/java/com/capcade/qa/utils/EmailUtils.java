@@ -1,4 +1,4 @@
-package com.capcade.qa.common.utils;
+package com.capcade.qa.utils;
 
 public final class EmailUtils {
     private EmailUtils() {}

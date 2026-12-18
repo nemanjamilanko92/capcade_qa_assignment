@@ -59,7 +59,17 @@ public final class FrameworkConfig {
     }
 
     public static URI apiBaseUri() {
-        return URI.create(value("api.baseUrl"));
+        URI uri = URI.create(value("api.baseUrl"));
+        if (uri.getHost() == null
+                || !("https".equalsIgnoreCase(uri.getScheme())
+                        || "http".equalsIgnoreCase(uri.getScheme()))
+                || uri.getUserInfo() != null
+                || uri.getQuery() != null
+                || uri.getFragment() != null) {
+            throw new IllegalArgumentException(
+                    "Expected an HTTP(S) API base URI without credentials, query or fragment");
+        }
+        return uri;
     }
 
     public static int apiTimeoutMillis() {

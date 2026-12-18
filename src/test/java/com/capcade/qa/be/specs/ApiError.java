@@ -7,17 +7,23 @@ import static org.hamcrest.Matchers.notNullValue;
 import org.hamcrest.Matcher;
 
 /** Expected HTTP status and JSON fields for DemoQA error responses. */
-public record ApiError(int status, Matcher<?> code, Matcher<String> message) {
-    public static final ApiError DUPLICATE_ISBN =
-            badRequest("1210", "ISBN already present in the User's Collection!");
-    public static final ApiError ISBN_NOT_IN_CATALOG =
-            badRequest("1205", "ISBN supplied is not available in Books Collection!");
-    public static final ApiError ISBN_NOT_IN_COLLECTION =
-            badRequest("1206", "ISBN supplied is not available in User's Collection!");
-    public static final ApiError UNAUTHORIZED =
-            new ApiError(401, notNullValue(), containsStringIgnoringCase("not authorized"));
+public enum ApiError {
+    DUPLICATE_ISBN("1210", "ISBN already present in the User's Collection!"),
+    ISBN_NOT_IN_CATALOG("1205", "ISBN supplied is not available in Books Collection!"),
+    ISBN_NOT_IN_COLLECTION("1206", "ISBN supplied is not available in User's Collection!"),
+    UNAUTHORIZED(401, notNullValue(), containsStringIgnoringCase("not authorized"));
 
-    private static ApiError badRequest(String code, String message) {
-        return new ApiError(400, equalTo(code), equalTo(message));
+    final int status;
+    final Matcher<?> code;
+    final Matcher<String> message;
+
+    ApiError(String code, String message) {
+        this(400, equalTo(code), equalTo(message));
+    }
+
+    ApiError(int status, Matcher<?> code, Matcher<String> message) {
+        this.status = status;
+        this.code = code;
+        this.message = message;
     }
 }

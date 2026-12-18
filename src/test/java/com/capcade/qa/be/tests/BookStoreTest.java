@@ -7,7 +7,6 @@ import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 
-import com.capcade.qa.be.base.BaseApiTest;
 import com.capcade.qa.be.clients.AccountClient;
 import com.capcade.qa.be.clients.BookStoreClient;
 import com.capcade.qa.be.models.Book;
@@ -16,6 +15,7 @@ import com.capcade.qa.be.models.User;
 import com.capcade.qa.be.specs.ApiError;
 import com.capcade.qa.be.specs.ApiSpecs;
 import com.capcade.qa.be.specs.ApiSuccess;
+import com.capcade.qa.common.TestLifecycle;
 import com.capcade.qa.data.BookStoreData;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Feature;
@@ -25,7 +25,7 @@ import java.util.List;
 import org.testng.annotations.Test;
 
 @Feature("Book Store")
-public class BookStoreTest extends BaseApiTest {
+public class BookStoreTest extends TestLifecycle {
     private record Session(
             String userId, String username, AccountClient account, BookStoreClient store) {}
 
@@ -124,43 +124,46 @@ public class BookStoreTest extends BaseApiTest {
 
     private Session registerAndAuthenticate() {
         Credentials credentials = BookStoreData.newUser();
-        AccountClient accounts = new AccountClient(apiConfig());
         User user =
                 Allure.step(
-                        "Register a user with an empty collection",
-                        () -> {
-                            Response response = accounts.createUser(credentials);
-                            response.then().spec(ApiSpecs.success(ApiSuccess.CREATED));
-                            User created = response.as(User.class);
-                            assertTrue(
-                                    created.userId() != null && !created.userId().isBlank(),
-                                    "Missing user ID");
-                            onCleanup(() -> deleteUser(credentials, created.userId()));
-                            assertEquals(created.username(), credentials.userName());
-                            assertEquals(
-                                    created.books(), List.of(), "A new collection must be empty");
-                            return created;
-                        });
+                        "Register a user with an empty collection", () -> register(credentials));
+        String token =
+                Allure.step(
+                        "Authenticate the new user and verify authorization",
+                        () -> authenticate(credentials));
+        return new Session(
+                user.userId(),
+                user.username(),
+                new AccountClient(token),
+                new BookStoreClient(token));
+    }
 
-        return Allure.step(
-                "Authenticate the new user and verify authorization",
-                () -> {
-                    Response response = accounts.generateToken(credentials);
-                    response.then().spec(ApiSpecs.success(ApiSuccess.TOKEN_GENERATED));
-                    String token = response.path("token");
-                    assertTrue(token != null && !token.isBlank(), "Missing access token");
-                    String expires = response.path("expires");
-                    assertNotNull(expires, "Missing token expiration");
-                    assertTrue(Instant.parse(expires).isAfter(Instant.now()), "Token has expired");
-                    accounts.authorized(credentials)
-                            .then()
-                            .spec(ApiSpecs.success(ApiSuccess.AUTHORIZED));
-                    return new Session(
-                            user.userId(),
-                            user.username(),
-                            new AccountClient(apiConfig(), token),
-                            new BookStoreClient(apiConfig(), token));
-                });
+    private User register(Credentials credentials) {
+        Response response = new AccountClient().createUser(credentials);
+        response.then().spec(ApiSpecs.success(ApiSuccess.CREATED));
+        User user = response.as(User.class);
+        assertNotBlank(user.userId(), "Missing user ID");
+        onCleanup(() -> deleteUser(credentials, user.userId()));
+        assertEquals(user.username(), credentials.userName());
+        assertEquals(user.books(), List.of(), "A new collection must be empty");
+        return user;
+    }
+
+    private String authenticate(Credentials credentials) {
+        AccountClient accounts = new AccountClient();
+        Response response = accounts.generateToken(credentials);
+        response.then().spec(ApiSpecs.tokenGenerated());
+        String token = response.path("token");
+        assertNotBlank(token, "Missing access token");
+        String expires = response.path("expires");
+        assertNotNull(expires, "Missing token expiration");
+        assertTrue(Instant.parse(expires).isAfter(Instant.now()), "Token has expired");
+        accounts.authorized(credentials).then().spec(ApiSpecs.authorized());
+        return token;
+    }
+
+    private static void assertNotBlank(String value, String message) {
+        assertTrue(value != null && !value.isBlank(), message);
     }
 
     private List<Book> getCatalog(Session session) {
@@ -173,12 +176,9 @@ public class BookStoreTest extends BaseApiTest {
                     assertNotNull(books, "Missing catalog");
                     assertTrue(books.size() >= 2, "Expected at least two books");
                     for (Book book : books) {
-                        assertTrue(book.isbn() != null && !book.isbn().isBlank(), "Missing ISBN");
-                        assertTrue(
-                                book.title() != null && !book.title().isBlank(), "Missing title");
-                        assertTrue(
-                                book.author() != null && !book.author().isBlank(),
-                                "Missing author");
+                        assertNotBlank(book.isbn(), "Missing ISBN");
+                        assertNotBlank(book.title(), "Missing title");
+                        assertNotBlank(book.author(), "Missing author");
                     }
                     assertEquals(
                             books.stream().map(Book::isbn).distinct().count(),
@@ -219,13 +219,13 @@ public class BookStoreTest extends BaseApiTest {
     private void deleteUser(Credentials credentials, String userId) {
         // Cleanup must also work if the authentication assertions failed.
         String token =
-                new AccountClient(apiConfig())
+                new AccountClient()
                         .generateToken(credentials)
                         .then()
                         .spec(ApiSpecs.success(ApiSuccess.OK))
                         .extract()
                         .path("token");
-        new AccountClient(apiConfig(), token)
+        new AccountClient(token)
                 .deleteUser(userId)
                 .then()
                 .spec(ApiSpecs.success(ApiSuccess.NO_CONTENT));

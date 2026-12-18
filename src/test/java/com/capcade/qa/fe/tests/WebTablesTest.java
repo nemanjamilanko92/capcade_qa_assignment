@@ -55,12 +55,7 @@ public class WebTablesTest extends BaseTest {
             groups = CREATES_EMPLOYEE)
     public void shouldAddEmployeeThroughRegistrationForm() {
         Employee employee = RegistrationFormData.validEmployee(context().id());
-        WebTablesPage page = pages().webTables();
-        assertEmailAvailable(page, employee.email());
-        page.openForm();
-        page.fillForm(employee);
-        page.submit();
-        assertEmployeeAdded(page, employee);
+        addAndVerifyEmployee(employee);
     }
 
     @Test(description = "Close the Registration Form without adding an employee")
@@ -77,10 +72,7 @@ public class WebTablesTest extends BaseTest {
         WebTablesPage page = pages().webTables();
         List<String> before = page.rowTexts();
         page.openForm();
-        page.submit();
-        assertRejected(page, EnumSet.allOf(RegistrationForm.class));
-        page.closeForm();
-        assertClosedAndUnchanged(page, before);
+        submitAndVerifyRejection(page, before, EnumSet.allOf(RegistrationForm.class));
     }
 
     @Test(
@@ -94,10 +86,7 @@ public class WebTablesTest extends BaseTest {
         page.fillForm(RegistrationFormData.validEmployee(context().id()));
         page.fillField(field, input);
         assertEquals(page.fieldValue(field), input, "Unexpected " + field + " before submission");
-        page.submit();
-        assertRejected(page, Set.of(field));
-        page.closeForm();
-        assertClosedAndUnchanged(page, before);
+        submitAndVerifyRejection(page, before, Set.of(field));
     }
 
     @Test(
@@ -113,10 +102,7 @@ public class WebTablesTest extends BaseTest {
                 page.fieldValue(RegistrationForm.EMAIL),
                 email,
                 "Unexpected email before submission");
-        page.submit();
-        assertRejected(page, Set.of(RegistrationForm.EMAIL));
-        page.closeForm();
-        assertClosedAndUnchanged(page, before);
+        submitAndVerifyRejection(page, before, Set.of(RegistrationForm.EMAIL));
     }
 
     @Test(
@@ -127,12 +113,7 @@ public class WebTablesTest extends BaseTest {
     public void shouldAcceptBoundaryValues(int textLength, String age, String salary) {
         Employee employee =
                 RegistrationFormData.boundaryEmployee(context().id(), textLength, age, salary);
-        WebTablesPage page = pages().webTables();
-        assertEmailAvailable(page, employee.email());
-        page.openForm();
-        page.fillForm(employee);
-        page.submit();
-        assertEmployeeAdded(page, employee);
+        addAndVerifyEmployee(employee);
     }
 
     @Test(
@@ -148,6 +129,15 @@ public class WebTablesTest extends BaseTest {
                 "Verify the input length limits", () -> assertEquals(page.formValues(), expected));
         page.submit();
         assertEmployeeAdded(page, expected);
+    }
+
+    private void addAndVerifyEmployee(Employee employee) {
+        WebTablesPage page = pages().webTables();
+        assertEmailAvailable(page, employee.email());
+        page.openForm();
+        page.fillForm(employee);
+        page.submit();
+        assertEmployeeAdded(page, employee);
     }
 
     private void assertEmailAvailable(WebTablesPage page, String email) {
@@ -166,7 +156,9 @@ public class WebTablesTest extends BaseTest {
                 () -> assertEquals(row, expected, "The new row differs from the submitted data"));
     }
 
-    private void assertRejected(WebTablesPage page, Set<RegistrationForm> expected) {
+    private void submitAndVerifyRejection(
+            WebTablesPage page, List<String> before, Set<RegistrationForm> expected) {
+        page.submit();
         Allure.step(
                 "Verify only the expected fields are invalid",
                 () -> {
@@ -182,6 +174,8 @@ public class WebTablesTest extends BaseTest {
                                     INVALID_BORDER,
                                     "Unexpected border for " + field));
         }
+        page.closeForm();
+        assertClosedAndUnchanged(page, before);
     }
 
     private void assertClosedAndUnchanged(WebTablesPage page, List<String> before) {

@@ -1,4 +1,4 @@
-package com.capcade.qa.common;
+package com.capcade.qa.common.reporting;
 
 import static io.qameta.allure.util.ResultsUtils.FEATURE_LABEL_NAME;
 import static io.qameta.allure.util.ResultsUtils.PARENT_SUITE_LABEL_NAME;

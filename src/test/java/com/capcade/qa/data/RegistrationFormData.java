@@ -1,8 +1,8 @@
 package com.capcade.qa.data;
 
-import com.capcade.qa.common.utils.EmailUtils;
 import com.capcade.qa.fe.pages.WebTablesPage.Employee;
 import com.capcade.qa.fe.pages.WebTablesPage.RegistrationForm;
+import com.capcade.qa.utils.EmailUtils;
 import org.testng.annotations.DataProvider;
 
 public final class RegistrationFormData {
