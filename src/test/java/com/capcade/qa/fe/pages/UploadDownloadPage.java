@@ -34,7 +34,6 @@ public final class UploadDownloadPage extends BasePage {
         Allure.step("Select " + file.getFileName(), () -> uploadFile(UPLOAD, file));
     }
 
-    // Let the browser validate the selection without BasePage's local file check.
     public void selectFiles(Path... files) {
         String paths =
                 Arrays.stream(files)

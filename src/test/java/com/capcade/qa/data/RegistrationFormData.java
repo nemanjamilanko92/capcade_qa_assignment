@@ -73,7 +73,6 @@ public final class RegistrationFormData {
             {"qa@.com"},
             {"qa@example"},
             {"qa user@example.com"},
-            // These are rejected by DemoQA's specific pattern.
             {"qa+tag@example.com"},
             {"qa@example.technology"}
         };
@@ -81,7 +80,6 @@ public final class RegistrationFormData {
 
     @DataProvider
     public static Object[][] validBoundaries() {
-        // Age and salary are constrained by digit count, not a numeric minimum.
         return new Object[][] {
             {1, "0", "0"},
             {2, "1", "1"},

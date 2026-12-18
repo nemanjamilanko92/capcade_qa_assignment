@@ -97,3 +97,10 @@ variable to be unset. The `clean` goal removes previous results from `target/`.
 | Maven Surefire results | `target/surefire-reports/` |
 | UI failure screenshots | `target/screenshots/` |
 | Log4j 2 log | `target/logs/tests.log` |
+
+## TODO
+
+- [ ] **Pre-commit hook** — Run `mvn validate` on staged changes and block the commit if Spotless or Checkstyle fails.
+- [ ] **Allure video attachments** — Record UI test runs and attach the relevant video to each failed test alongside its screenshot.
+- [ ] **WebDriver BiDi** — Add reusable network event helpers and use them in a UI test to wait for a specific response after a click.
+- [ ] **Visual regression testing** — Compare screenshots against approved browser-specific baselines and attach visual differences to the Allure report.
