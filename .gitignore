@@ -6,3 +6,6 @@ test-output/
 *.iml
 .vscode/
 *.log
+
+# GitHub Copilot modernization
+.github/modernize/
