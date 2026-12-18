@@ -5,14 +5,15 @@ import com.capcade.qa.fe.base.BasePage;
 import io.qameta.allure.Allure;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.Color;
+import org.openqa.selenium.support.ui.Quotes;
 
 public final class WebTablesPage extends BasePage {
     private static final By ADD = By.id("addNewRecordButton");
@@ -77,31 +78,17 @@ public final class WebTablesPage extends BasePage {
         Allure.step(
                 "Fill in all six fields",
                 () -> {
-                    setValue(RegistrationForm.FIRST_NAME, employee.firstName());
-                    setValue(RegistrationForm.LAST_NAME, employee.lastName());
-                    setValue(RegistrationForm.EMAIL, employee.email());
-                    setValue(RegistrationForm.AGE, employee.age());
-                    setValue(RegistrationForm.SALARY, employee.salary());
-                    setValue(RegistrationForm.DEPARTMENT, employee.department());
+                    type(RegistrationForm.FIRST_NAME.locator, employee.firstName());
+                    type(RegistrationForm.LAST_NAME.locator, employee.lastName());
+                    type(RegistrationForm.EMAIL.locator, employee.email());
+                    type(RegistrationForm.AGE.locator, employee.age());
+                    type(RegistrationForm.SALARY.locator, employee.salary());
+                    type(RegistrationForm.DEPARTMENT.locator, employee.department());
                 });
     }
 
     public void fillField(RegistrationForm field, String value) {
-        Allure.step("Set " + field + " to '" + value + "'", () -> setValue(field, value));
-    }
-
-    private void setValue(RegistrationForm field, String value) {
-        if (value.isEmpty()) {
-            clearWithKeyboard(field.locator);
-            return;
-        }
-        type(field.locator, value);
-    }
-
-    private void clearWithKeyboard(By locator) {
-        // React can restore the previous value after WebElement.clear().
-        waitForClickable(locator)
-                .sendKeys(Keys.HOME, Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+        Allure.step("Set " + field + " to '" + value + "'", () -> type(field.locator, value));
     }
 
     public String fieldValue(RegistrationForm field) {
@@ -151,7 +138,16 @@ public final class WebTablesPage extends BasePage {
     }
 
     public void clickDelete(String email) {
-        WebElement delete = waitUntil(driver -> deleteButtonFor(driver, email));
+        WebElement delete =
+                waitUntil(
+                        driver -> {
+                            WebElement row = rowByEmail(driver, email);
+                            if (row == null) {
+                                return null;
+                            }
+                            WebElement button = row.findElement(DELETE);
+                            return button.isDisplayed() && button.isEnabled() ? button : null;
+                        });
         try {
             delete.click();
         } catch (ElementClickInterceptedException intercepted) {
@@ -161,27 +157,6 @@ public final class WebTablesPage extends BasePage {
                     "Click the covered Delete button with JavaScript",
                     () -> clickWithJavaScript(delete));
         }
-    }
-
-    private static WebElement deleteButtonFor(WebDriver driver, String email) {
-        List<WebElement> matches =
-                driver.findElements(ROWS).stream()
-                        .filter(WebElement::isDisplayed)
-                        .filter(
-                                row -> {
-                                    List<WebElement> cells = row.findElements(CELLS);
-                                    return cells.size() > EMAIL_COLUMN
-                                            && email.equals(cells.get(EMAIL_COLUMN).getText());
-                                })
-                        .toList();
-        if (matches.isEmpty()) {
-            return null;
-        }
-        if (matches.size() != 1) {
-            throw new IllegalStateException("Ambiguous Delete action for " + email);
-        }
-        WebElement delete = matches.get(0).findElement(DELETE);
-        return delete.isDisplayed() && delete.isEnabled() ? delete : null;
     }
 
     public boolean isFormOpen() {
@@ -202,7 +177,7 @@ public final class WebTablesPage extends BasePage {
     }
 
     public void clearSearch() {
-        clearWithKeyboard(SEARCH);
+        type(SEARCH, "");
     }
 
     public List<String> rowTexts() {
@@ -223,27 +198,51 @@ public final class WebTablesPage extends BasePage {
 
     public Employee waitForRow(String email) {
         return waitUntil(
-                driver ->
-                        readRows(driver).stream()
-                                .filter(employee -> employee.email().equals(email))
-                                .findFirst()
-                                .orElse(null));
+                driver -> {
+                    WebElement row = rowByEmail(driver, email);
+                    return row == null ? null : readEmployee(row);
+                });
+    }
+
+    private static WebElement rowByEmail(WebDriver driver, String email) {
+        By locator =
+                By.xpath(
+                        "//table/tbody/tr[td["
+                                + (EMAIL_COLUMN + 1)
+                                + "]="
+                                + Quotes.escape(email)
+                                + "]");
+        List<WebElement> matches =
+                driver.findElements(locator).stream().filter(WebElement::isDisplayed).toList();
+        if (matches.size() > 1) {
+            throw new IllegalStateException("Multiple rows for " + email);
+        }
+        return matches.isEmpty() ? null : matches.get(0);
     }
 
     private static List<Employee> readRows(WebDriver driver) {
         return driver.findElements(ROWS).stream()
                 .filter(WebElement::isDisplayed)
-                .map(row -> row.findElements(CELLS))
-                .filter(cells -> cells.size() >= 6 && !cells.get(EMAIL_COLUMN).getText().isBlank())
-                .map(
-                        cells ->
-                                new Employee(
-                                        cells.get(0).getText(),
-                                        cells.get(1).getText(),
-                                        cells.get(2).getText(),
-                                        cells.get(EMAIL_COLUMN).getText(),
-                                        cells.get(4).getText(),
-                                        cells.get(5).getText()))
+                .map(WebTablesPage::readEmployee)
+                .filter(Objects::nonNull)
                 .toList();
+    }
+
+    private static Employee readEmployee(WebElement row) {
+        List<WebElement> cells = row.findElements(CELLS);
+        if (cells.size() < 6) {
+            return null;
+        }
+        String email = cells.get(EMAIL_COLUMN).getText();
+        if (email.isBlank()) {
+            return null;
+        }
+        return new Employee(
+                cells.get(0).getText(),
+                cells.get(1).getText(),
+                cells.get(2).getText(),
+                email,
+                cells.get(4).getText(),
+                cells.get(5).getText());
     }
 }

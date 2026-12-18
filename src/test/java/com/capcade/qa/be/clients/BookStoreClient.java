@@ -1,7 +1,6 @@
 package com.capcade.qa.be.clients;
 
 import com.capcade.qa.be.base.BaseApi;
-import com.capcade.qa.config.ApiConfig;
 import io.restassured.response.Response;
 import java.util.List;
 
@@ -9,8 +8,8 @@ public final class BookStoreClient extends BaseApi {
     private static final String BOOK = "/BookStore/v1/Book";
     private static final String BOOKS = "/BookStore/v1/Books";
 
-    public BookStoreClient(ApiConfig config, String token) {
-        super(config, token);
+    public BookStoreClient(String token) {
+        super(token);
     }
 
     public Response getBooks() {

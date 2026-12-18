@@ -73,11 +73,12 @@ The Java packages live under [src/test/java/com/capcade/qa](src/test/java/com/ca
 
 | Package | Responsibility |
 | --- | --- |
-| `fe` | UI tests, Selenium helpers and Page Objects. Each test invocation gets its own WebDriver session and `PageObjectManager`. |
-| `be` | Account and Book Store clients, request and response models, REST Assured specifications and API tests. UI tests can reuse the clients for setup. |
-| `common` | Shared TestNG lifecycle, per-test context, cleanup and Allure reporting. |
-| `config` | UI and API settings and TestNG parallel execution. |
+| `fe` | Each UI test has its own browser, Page Objects and download directory. Page Objects handle browser interactions. File helpers read and decode downloads. |
+| `be` | API tests, models and reusable Account and Book Store clients. `ApiSpecs` builds a fresh REST Assured specification for each request and response. |
+| `common` | Shared TestNG lifecycle, per-test context and cleanup. Allure listeners live in `common.reporting`. |
+| `config` | `FrameworkConfig` reads and validates UI and API settings. `ParallelSuite` sets the TestNG thread count. |
 | `data` | Test data factories and TestNG data providers. |
+| `utils` | Helpers for generating unique test email addresses. |
 
 Maven Surefire discovers classes ending in `Test` under `fe.tests` and `be.tests`.
 Spotless and Checkstyle run before the tests.

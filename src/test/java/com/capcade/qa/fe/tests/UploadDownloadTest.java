@@ -13,7 +13,7 @@ import static org.testng.Assert.assertTrue;
 import com.capcade.qa.fe.base.BaseTest;
 import com.capcade.qa.fe.pages.UploadDownloadPage;
 import com.capcade.qa.fe.pages.UploadDownloadPage.DownloadLink;
-import com.capcade.qa.fe.pages.UploadDownloadPage.DownloadedFile;
+import com.capcade.qa.fe.utils.FileUtils;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Feature;
 import java.io.IOException;
@@ -49,7 +49,7 @@ public class UploadDownloadTest extends BaseTest {
     @Test(description = "Reject a missing file without showing an upload confirmation")
     public void shouldRejectMissingFile() {
         UploadDownloadPage page = pages().uploadDownload();
-        Path missing = page.downloadPath("missing.txt");
+        Path missing = downloads().resolve("missing.txt");
         assertTrue(Files.notExists(missing), "Expected a missing file");
         Allure.step(
                 "Verify the browser rejects a missing file",
@@ -78,26 +78,27 @@ public class UploadDownloadTest extends BaseTest {
     @Test(description = "Download the sample JPEG and verify its name and contents")
     public void shouldDownloadSampleImage() throws IOException {
         UploadDownloadPage page = pages().uploadDownload();
-        assertTrue(Files.notExists(page.downloadPath(DOWNLOAD_NAME)), "File already exists");
+        assertTrue(Files.notExists(downloads().resolve(DOWNLOAD_NAME)), "File already exists");
         byte[] expected = expectedImage(page.downloadLink());
         page.clickDownload();
-        DownloadedFile saved = page.waitForDownload(DOWNLOAD_NAME, expected.length);
-        assertEquals(saved.filename(), DOWNLOAD_NAME);
+        Path saved = downloads().waitForDownload(DOWNLOAD_NAME, expected.length);
+        assertEquals(saved.getFileName().toString(), DOWNLOAD_NAME);
         assertImageContent(saved, expected);
     }
 
     @Test(description = "Download the sample image without overwriting an existing file")
     public void shouldPreserveExistingFile() throws IOException {
         UploadDownloadPage page = pages().uploadDownload();
-        byte[] original = page.placeExistingFile(UPLOAD_FILE, DOWNLOAD_NAME);
+        byte[] original = FileUtils.readContent(UPLOAD_FILE);
+        Path existing = downloads().placeExistingFile(UPLOAD_FILE, DOWNLOAD_NAME);
         byte[] expected = expectedImage(page.downloadLink());
         page.clickDownload();
-        DownloadedFile copy = page.waitForAdditionalDownload(DOWNLOAD_NAME, expected.length);
-        assertNotEquals(copy.filename(), DOWNLOAD_NAME);
+        Path copy = downloads().waitForAdditionalDownload(DOWNLOAD_NAME, expected.length);
+        assertNotEquals(copy.getFileName().toString(), DOWNLOAD_NAME);
         assertImageContent(copy, expected);
         Allure.step(
                 "Verify the original file was not overwritten",
-                () -> assertEquals(page.fileContent(DOWNLOAD_NAME), original));
+                () -> assertEquals(FileUtils.readContent(existing), original));
     }
 
     private void assertUploadConfirmed(UploadDownloadPage page, Path file) {
@@ -127,20 +128,22 @@ public class UploadDownloadTest extends BaseTest {
                     assertTrue(
                             link.href().startsWith("data:image/jpeg;base64,"),
                             "Expected a JPEG data URL");
-                    byte[] bytes = link.content();
+                    byte[] bytes = FileUtils.decodeBase64(link.href());
                     assertTrue(bytes.length > 2, "Empty or truncated download link");
                     return bytes;
                 });
     }
 
-    private void assertImageContent(DownloadedFile file, byte[] expected) {
+    private void assertImageContent(Path file, byte[] expected) {
         Allure.step(
                 "Verify downloaded bytes, JPEG header and image decoding",
                 () -> {
-                    assertEquals(
-                            file.content(), expected, "Downloaded content differs from the link");
-                    assertEquals(file.header(2), "ffd8", "Missing JPEG header");
-                    assertTrue(file.isDecodableImage(), "Downloaded image cannot be decoded");
+                    byte[] content = FileUtils.readContent(file);
+                    assertEquals(content, expected, "Downloaded content differs from the link");
+                    assertEquals(FileUtils.header(content, 2), "ffd8", "Missing JPEG header");
+                    assertTrue(
+                            FileUtils.isDecodableImage(content),
+                            "Downloaded image cannot be decoded");
                 });
     }
 }

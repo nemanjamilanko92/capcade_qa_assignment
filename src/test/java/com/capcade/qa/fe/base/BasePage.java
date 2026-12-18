@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -60,10 +61,14 @@ public abstract class BasePage {
     }
 
     protected final void type(By locator, String text) {
-        clear(locator);
-        if (!text.isEmpty()) {
-            waitForClickable(locator).sendKeys(text);
+        WebElement input = waitForClickable(locator);
+        if (text.isEmpty()) {
+            // React inputs need a keyboard event when the last character is removed.
+            input.sendKeys(Keys.HOME, Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
+            return;
         }
+        input.clear();
+        input.sendKeys(text);
     }
 
     protected final String getText(By locator) {

@@ -1,33 +1,27 @@
 package com.capcade.qa.be.base;
 
 import com.capcade.qa.be.specs.ApiSpecs;
-import com.capcade.qa.config.ApiConfig;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-import java.util.Objects;
 
 public abstract class BaseApi {
-    private final ApiConfig config;
     private final String bearerToken;
 
-    protected BaseApi(ApiConfig config) {
-        this.config = Objects.requireNonNull(config);
+    protected BaseApi() {
         this.bearerToken = null;
     }
 
-    protected BaseApi(ApiConfig config, String bearerToken) {
-        this.config = Objects.requireNonNull(config);
+    protected BaseApi(String bearerToken) {
         if (bearerToken == null || bearerToken.isBlank()) {
             throw new IllegalArgumentException("Bearer token must not be blank");
         }
         this.bearerToken = bearerToken;
     }
 
-    // REST Assured specifications are mutable. Never reuse one across requests.
     protected final RequestSpecification request() {
-        RequestSpecification request = RestAssured.given().spec(ApiSpecs.request(config));
+        RequestSpecification request = RestAssured.given().spec(ApiSpecs.request());
         if (bearerToken != null) {
             request.auth().oauth2(bearerToken);
         }

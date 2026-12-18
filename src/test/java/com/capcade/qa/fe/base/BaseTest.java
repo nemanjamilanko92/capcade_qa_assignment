@@ -17,7 +17,9 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 
 public abstract class BaseTest extends TestLifecycle implements IConfigurable {
-    private final ThreadLocal<PageObjectManager> currentPages = new ThreadLocal<>();
+    private record UiSession(PageObjectManager pages, DownloadDirectory downloads) {}
+
+    private final ThreadLocal<UiSession> currentSession = new ThreadLocal<>();
 
     @Override
     public final void run(IConfigureCallBack callback, ITestResult result) {
@@ -27,7 +29,7 @@ public abstract class BaseTest extends TestLifecycle implements IConfigurable {
         if (failure != null
                 && (result.getMethod().isBeforeMethodConfiguration()
                         || (result.getMethod().isAfterMethodConfiguration()
-                                && currentPages.get() != null))
+                                && currentSession.get() != null))
                 && !(failure instanceof SkipException)
                 && !(failure.getCause() instanceof SkipException)) {
             FailureScreenshot.capture(result.getMethod().getMethodName());
@@ -42,29 +44,34 @@ public abstract class BaseTest extends TestLifecycle implements IConfigurable {
         DownloadDirectory downloads = new DownloadDirectory(FrameworkConfig.downloadDirectory());
         onCleanup(downloads::close);
         DriverFactory.start(browser, headless, downloads.path());
-        driver().manage()
+        WebDriver driver = DriverFactory.getDriver();
+        driver.manage()
                 .timeouts()
                 .implicitlyWait(Duration.ZERO)
                 .pageLoadTimeout(FrameworkConfig.pageLoadTimeout())
                 .scriptTimeout(FrameworkConfig.scriptTimeout());
-        currentPages.set(new PageObjectManager(driver(), downloads));
+        currentSession.set(new UiSession(new PageObjectManager(driver), downloads));
+    }
+
+    private UiSession session() {
+        UiSession session = currentSession.get();
+        if (session == null) {
+            throw new IllegalStateException("No active UI test on this thread");
+        }
+        return session;
     }
 
     protected final PageObjectManager pages() {
-        PageObjectManager pages = currentPages.get();
-        if (pages == null) {
-            throw new IllegalStateException("No active UI test on this thread");
-        }
-        return pages;
+        return session().pages();
     }
 
-    protected final WebDriver driver() {
-        return DriverFactory.getDriver();
+    protected final DownloadDirectory downloads() {
+        return session().downloads();
     }
 
     @AfterMethod(alwaysRun = true)
     public final void stopBrowser() {
-        currentPages.remove();
+        currentSession.remove();
         log.debug("Closing browser");
         DriverFactory.quit();
     }
